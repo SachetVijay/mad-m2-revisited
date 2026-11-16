@@ -137,3 +137,26 @@ if __name__ == "__main__":
         for j in pool_jobs():
             f.write(json.dumps(j) + "\n")
     print(out, len(load()))
+
+
+def round2_stage1(pool_path, out_dir, n_agents=3, max_tokens=4096):
+    """MAD / M2(O) / M2(S)-eval jobs for JEEBench, same rules as madmm.build_round2."""
+    from madmm.build_round2 import objective_mask
+    K = by_key(); mad, m2o, ev, mems = [], [], [], []
+    for line in open(pool_path):
+        rec = json.loads(line); key = rec["rid"].split("|", 1)[1]; d = K[key]
+        S = rec["samples"][:n_agents]
+        ms = [memory_view(s["text"], d["type"]) for s in S]
+        mad.append({"rid": f"mad|{key}", "prompt": core.debate_prompt(d["query"], ms), "n": n_agents, "max_tokens": max_tokens})
+        mask = objective_mask([s["repo_ppl"] for s in S])
+        m2o.append({"rid": f"m2o|{key}", "prompt": core.debate_prompt(d["query"], [m for m, k in zip(ms, mask) if k]),
+                    "n": n_agents, "max_tokens": max_tokens, "mask": mask})
+        for i, m in enumerate(ms):
+            ev.append({"rid": f"m2s_eval|{key}|{i}", "prompt": core.prune_prompt(d["query"], m), "n": 1, "max_tokens": max_tokens})
+        mems.append({"key": key, "query": d["query"], "mems": ms})
+    Path(out_dir).mkdir(parents=True, exist_ok=True)
+    for name, js in [("jee_e2_stage1", mad + m2o + ev), ("jee_mems", mems)]:
+        with open(f"{out_dir}/{name}.jsonl", "w") as f:
+            for j in js:
+                f.write(json.dumps(j) + "\n")
+    print(len(mad), len(m2o), len(ev))

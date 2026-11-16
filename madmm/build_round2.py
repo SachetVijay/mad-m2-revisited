@@ -96,8 +96,46 @@ def stage2(pool_glob, eval_glob, out_dir, strict=False):
     write(f"{out_dir}/{'m2s_strict' if strict else 'm2s'}.jsonl", jobs)
 
 
-if __name__ == "__main__":
+if __name__ == "__main__" and sys.argv[1] in ("stage1", "stage2"):
     if sys.argv[1] == "stage1":
         stage1(sys.argv[2], sys.argv[3])
     elif sys.argv[1] == "stage2":
         stage2(sys.argv[2], sys.argv[3], sys.argv[4], strict=len(sys.argv) > 5 and sys.argv[5] == "strict")
+
+
+def dump_mems(pool_glob, out):
+    pool = read_pool(pool_glob)
+    with open(out, "w") as f:
+        for key, (d, it, agents) in pool.items():
+            f.write(json.dumps({"key": key, "query": it["query"], "mems": [a["mem"] for a in agents]}) + "\n")
+
+
+def stage2_from_mems(mems_file, eval_glob, out_path, strict=False):
+    labels = {}
+    for p in sorted(glob.glob(eval_glob)):
+        for line in open(p):
+            try:
+                rec = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if not rec["rid"].startswith("m2s_eval|"):
+                continue
+            _, key, i = rec["rid"].split("|")
+            txt = rec["samples"][0]["text"] if rec.get("samples") else ""
+            labels[(key, int(i))] = core.subjective_label(txt)
+    jobs = []
+    for line in open(mems_file):
+        r = json.loads(line)
+        labs = [labels.get((r["key"], i), "missing") for i in range(len(r["mems"]))]
+        mask = subjective_mask(labs, strict)
+        kept = [m for m, k in zip(r["mems"], mask) if k]
+        jobs.append({"rid": f"m2s|{r['key']}", "prompt": core.debate_prompt(r["query"], kept), "n": N_AGENTS,
+                     "max_tokens": MAX_TOK, "mask": mask, "labels": labs})
+    write(out_path, jobs)
+
+
+if __name__ == "__main__" and sys.argv[1] in ("dump_mems", "stage2m"):
+    if sys.argv[1] == "dump_mems":
+        dump_mems(sys.argv[2], sys.argv[3])
+    else:
+        stage2_from_mems(sys.argv[2], sys.argv[3], sys.argv[4])

@@ -15,3 +15,12 @@
 - `prepare_data_item` (dataset-specific prompt prefixes) is never called.
 - Max tokens in the paper: 24,064 (Plan assumed 2,048; we use 4,096 and count truncations).
 - Final answer = repo majority vote over the 3 last-round answers (first-seen wins ties).
+
+## 2026-11-16 (later)
+- E1 pool done on Kaggle in 136 min (vLLM 0.33.0, 2×T4): ~525 out-tok/s per T4 at max_num_seqs 48; speed test 444 tok/s @24 vs 530 @64 → use 64. ~4× the plan's planning speed, so the GPU budget is far from binding.
+- Pool baselines (full core set, pooled n=2867): CoT 54.9 [53.2, 56.8], CoT-SC(6) 64.0, SC-8 65.2, CW-vote(6) 64.0, Vote-R1(3) 59.4, Select-lowPPL(3) 58.9.
+- Paper protocol: CoT/CoT-SC match Table 1 on MATH (48.6±4.3 vs 49.2±3.8; 57.8±3.8 vs 58.0±1.0) and MMLU-Pro (33.4±5.4 vs 36.0±6.3); GSM8K is higher than the paper (CoT 76.4 vs 64.8, SC 91.4 vs 83.6).
+- MMLU-Pro: 15.6% of answers unparseable under the repo's strict letter parser — the model writes option content ("9", "5(1/2) in. belt") because the repo never applies its "give the option letter" prefix. Faithful to the repo; report + lenient regrade as audit.
+- First-round composition (3 agents): mixed rounds = 976/2867 (34%) → upper bound on where any mask can matter (Q3).
+- E2+E3+E4+P(True) launched as `sachetv/madmm-e2-debate`.
+- JEEBench pool (lab): CoT 28.7, SC-8 32.9 (official partial-credit scoring); 3.8% of multi-answer responses unparseable. JEE round-2 stage 1 (MAD, M2(O), M2(S) evals) running on the lab PC.
