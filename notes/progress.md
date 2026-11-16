@@ -24,3 +24,7 @@
 - First-round composition (3 agents): mixed rounds = 976/2867 (34%) → upper bound on where any mask can matter (Q3).
 - E2+E3+E4+P(True) launched as `sachetv/madmm-e2-debate`.
 - JEEBench pool (lab): CoT 28.7, SC-8 32.9 (official partial-credit scoring); 3.8% of multi-answer responses unparseable. JEE round-2 stage 1 (MAD, M2(O), M2(S) evals) running on the lab PC.
+- User approved second model family + injected-error test on the lab PC. Second model = Llama-3.1-8B-Instruct AWQ-INT4 (hugging-quants; Gemma-3 is gated). 499 stratified test questions.
+- BUG found: engine marked max_tokens=1 jobs as prompt_too_long (`mt < 16`), so the P(True) task in `madmm-e2-debate` will produce empty records; fixed (`mt < min(16, want)`), rerun P(True) in the next Kaggle session.
+- Engine gained a teacher-forced scoring mode (`score_response`) for receiver re-scoring of injected memories (rank-1 "repo perplexity" over the response tokens).
+- Lab queue: JEE M2(S) round 2 → injected-solution generation (Qwen) → Llama pool.

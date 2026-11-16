@@ -137,8 +137,18 @@ def main():
             text = tok.apply_chat_template([{"role": "user", "content": j["prompt"]}],
                                            tokenize=False, add_generation_prompt=True)
             n_in = len(tok(text, add_special_tokens=False).input_ids)
-            mt = min(j.get("max_tokens", args.default_max_tokens), args.max_model_len - n_in - 8)
-            if mt < 16:
+            if j.get("score_response") is not None:  # teacher-forced scoring of a given response
+                full = text + j["score_response"]
+                n_full = len(tok(full, add_special_tokens=False).input_ids)
+                if n_full + 2 > args.max_model_len:
+                    keep.append((j, None, n_in)); continue
+                prompts.append(full)
+                params.append(SamplingParams(max_tokens=1, temperature=0.0, prompt_logprobs=1))
+                keep.append((j, len(prompts) - 1, n_in))
+                continue
+            want = j.get("max_tokens", args.default_max_tokens)
+            mt = min(want, args.max_model_len - n_in - 8)
+            if mt < min(16, want):
                 keep.append((j, None, n_in))
                 continue
             prompts.append(text)
@@ -155,6 +165,19 @@ def main():
                     rec["error"] = "prompt_too_long"
                 else:
                     o = outs[idx]
+                    if j.get("score_response") is not None:
+                        lp, top1 = [], []
+                        for pos in range(n_in, len(o.prompt_token_ids)):
+                            dct = o.prompt_logprobs[pos] or {}
+                            tid = o.prompt_token_ids[pos]
+                            lp.append(dct[tid].logprob if tid in dct else float("nan"))
+                            r1 = [v.logprob for v in dct.values() if v.rank == 1]
+                            top1.append(r1[0] if r1 else (lp[-1]))
+                        vl = [x for x in top1 if not math.isnan(x) and not math.isinf(x)]
+                        rec.update({"n_resp": len(lp), "repo_ppl": math.exp(sum(vl) / len(vl)) if vl else 0.0,
+                                    "mean_lp": float(np.nanmean(lp)) if lp else float("nan")})
+                        f.write(json.dumps(rec) + "\n")
+                        continue
                     rec["n_in"] = len(o.prompt_token_ids)
                     for s in o.outputs:
                         smp = {"text": s.text, "n_out": len(s.token_ids), "finish": s.finish_reason}
