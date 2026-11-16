@@ -8,3 +8,4 @@ results/**/*.jsonl
 .vscode/
 data/jeebench/data.zip
 data/jeebench/data/responses/
+kaggle/code_ds/madmm/
