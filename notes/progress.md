@@ -31,3 +31,14 @@
 - JEEBench round 2 done (lab). Accuracy (partial credit, n=515): CoT 28.7, SC-3 30.3, SC-8 32.9, MAD 30.7, M2(O) 31.7, M2(S) 33.4. Paired strict: M2(S)−MAD +2.7 [+0.2, +5.2], McNemar p=0.044 (28/14, unadjusted); M2(O)−MAD +0.0. Test split (2022–23) exam marks: MAD 29, M2(O) 46, M2(S) 48, SC-8 38. Tables: `results/jee/jee_tables.md` (`python -m madmm.report_jee`).
 - Injected error: 473/500 generated wrong solutions parse to the target answer; the injection replaced a correct memory in 306/473. Stage B (receiver re-scoring, self-evals, MAD; 4,730 requests) queued on the lab after the Llama pool (288/499 at 20:15).
 - Second SSH drop (the client died, the remote engine survived). The lab helper now sends keep-alives.
+
+## 2026-11-17
+- Kaggle `madmm-e2-debate` finished in 539 min: E2 stage 1 (2,867 × MAD/M2(O) + 8,601 evals), M2(S) round 2, E3 grid (3,000 requests), E4 oracle (976). No empty records. P(True) empty as predicted (engine bug); rerun queued.
+- **E2, paper protocol:** MAD / M2(S) / M2(O) reproduce Table 1 within about one seed-std on MATH, MMLU-Pro and GSM8K (e.g. MMLU-Pro MAD 42.6 vs 43.0, M2(S) 43.0 vs 43.6, M2(O) 42.0 vs 42.4; GSM8K MAD 91.2 vs 91.8).
+- **E2, full core set (n=2,867):** MAD 66.7, M2(S) 66.2, M2(O) 65.7, SC-8 65.2, CoT-SC 64.0. Paired: M2(S)−MAD −0.5 [−1.2, +0.3]; M2(O)−MAD −0.9 [−2.1, +0.2] (both ns after Holm). Masking does **not** beat MAD at scale; the paper's gains are within subset noise. Debate beats CoT-SC by +2.7 [+1.5, +3.8] but costs 2× the tokens; SC-8 (4.3k tok) is within ~1.5 pp of every debate variant.
+- Tokens/q: MAD 6.7k, M2(S) 8.1k (the YES/NO passes are long CoTs), M2(O) 4.6k.
+- Flips: M2(O) loses more right→wrong than MAD (102 vs 63 questions).
+- **E3:** one correct memory lifts a contested question from 51% (pool) to 98%; wrong-only memories pull it down to 37–39%, below re-solving from scratch. Cell (1,1) 80%, (1,2) 70%, (2,1) 86%. Agreeing wrong memories hurt more (42.5% vs 50.1%). Plan's logistic surface wins held-out: log loss 0.439 vs 0.574 for Assumption 2.1 (α=0.385). b_c=2.66 [2.19, 3.08], b_e=0.17 [0.01, 0.32], b_ce=−0.86 [−1.10, −0.63]: a wrong memory mostly hurts by diluting a correct one, not on its own. Assumption 2.1 predicts 1.0 at e=0; measured 97.2%.
+- **E4:** oracle masking on the 976 mixed first rounds gives 98.1% vs MAD 79.1% (+19.0 pp) → +6.45 pp ceiling on the full set. Real masks are far from it (M2(S) 78.6, M2(O) 74.9 on mixed). The 1/3-right case is where it matters: MAD 61.6 vs oracle 96.4.
+- Lab: injB (receiver re-scoring, evals, MAD clean/inj) done; Llama pool done (499 q; 133/3,992 samples hit the 4,096 cap). Llama debate prompts don't fit the lab's 6k context → Llama round 2 moved to Kaggle session 3 (`madmm-e3-llama-detectors`: Llama stage 1 + M2(S), program checks, P(True) rerun). Lab now running injC (masked debates for the injection test).
+- Kaggle runner: per-task `model` option.

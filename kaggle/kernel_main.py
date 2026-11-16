@@ -111,6 +111,10 @@ for task in CFG["tasks"]:
     os.makedirs(out_dir, exist_ok=True)
     if task.get("pre_cmd"):  # e.g. build jobs from an earlier task's outputs
         sh(f"cd {CODE} && {PY} " + task["pre_cmd"].format(WORK=WORK, CODE=CODE))
+    t_model = task.get("model", MODEL)
+    t_dir = f"{TMP}/models/" + t_model.replace("/", "__")
+    if not os.path.exists(f"{t_dir}/config.json"):
+        sh(f"{PY} -c \"from huggingface_hub import snapshot_download as s; s('{t_model}', local_dir='{t_dir}')\"")
     gpus = task.get("gpus", list(range(NGPU)))
     variants = task.get("variants", [{}])  # e.g. speed test with different max_num_seqs per GPU
     procs = []
@@ -123,7 +127,7 @@ for task in CFG["tasks"]:
         remaining = budget_end - time.time() - 300
         extra = " ".join(f"--{k} {val}" for k, val in args.items())
         cmd = (f"cd {CODE} && CUDA_VISIBLE_DEVICES={g} {PY} -m madmm.engine --jobs {CODE}/{task['jobs']} "
-               f"--out {out} --model {MODEL_DIR} {shard_args} --time_budget_s {max(remaining, 60):.0f} {extra} "
+               f"--out {out} --model {t_dir} {shard_args} --time_budget_s {max(remaining, 60):.0f} {extra} "
                f"> {out_dir}/log_{i}.txt 2>&1")
         log("launch", name, "gpu", g, extra)
         procs.append(subprocess.Popen(cmd, shell=True, env=CLEAN_ENV))
