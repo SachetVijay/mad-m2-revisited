@@ -28,3 +28,6 @@
 - BUG found: engine marked max_tokens=1 jobs as prompt_too_long (`mt < 16`), so the P(True) task in `madmm-e2-debate` will produce empty records; fixed (`mt < min(16, want)`), rerun P(True) in the next Kaggle session.
 - Engine gained a teacher-forced scoring mode (`score_response`) for receiver re-scoring of injected memories (rank-1 "repo perplexity" over the response tokens).
 - Lab queue: JEE M2(S) round 2 → injected-solution generation (Qwen) → Llama pool.
+- JEEBench round 2 done (lab). Accuracy (partial credit, n=515): CoT 28.7, SC-3 30.3, SC-8 32.9, MAD 30.7, M2(O) 31.7, M2(S) 33.4. Paired strict: M2(S)−MAD +2.7 [+0.2, +5.2], McNemar p=0.044 (28/14, unadjusted); M2(O)−MAD +0.0. Test split (2022–23) exam marks: MAD 29, M2(O) 46, M2(S) 48, SC-8 38. Tables: `results/jee/jee_tables.md` (`python -m madmm.report_jee`).
+- Injected error: 473/500 generated wrong solutions parse to the target answer; the injection replaced a correct memory in 306/473. Stage B (receiver re-scoring, self-evals, MAD; 4,730 requests) queued on the lab after the Llama pool (288/499 at 20:15).
+- Second SSH drop (the client died, the remote engine survived). The lab helper now sends keep-alives.
