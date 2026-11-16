@@ -6,3 +6,5 @@ results/**/*.jsonl
 *.pyc
 .DS_Store
 .vscode/
+data/jeebench/data.zip
+data/jeebench/data/responses/

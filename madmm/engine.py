@@ -82,6 +82,11 @@ def main():
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--time_budget_s", type=float, default=1e12, help="stop cleanly after this")
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--enforce_eager", action="store_true")
+    ap.add_argument("--max_num_batched_tokens", type=int, default=0)
+    ap.add_argument("--kv_cache_dtype", default="auto")
+    ap.add_argument("--attention_backend", default=None)
+    ap.add_argument("--cpu_offload_gb", type=float, default=0)
     args = ap.parse_args()
 
     t_start = time.time()
@@ -103,6 +108,16 @@ def main():
     kw = dict(model=args.model, dtype=args.dtype, max_model_len=args.max_model_len,
               gpu_memory_utilization=args.gpu_mem, max_num_seqs=args.max_num_seqs,
               tensor_parallel_size=args.tp, seed=args.seed, enable_prefix_caching=True)
+    if args.max_num_batched_tokens:
+        kw["max_num_batched_tokens"] = args.max_num_batched_tokens
+    if args.attention_backend:
+        kw["attention_backend"] = args.attention_backend
+    if args.kv_cache_dtype != "auto":
+        kw["kv_cache_dtype"] = args.kv_cache_dtype
+    if args.enforce_eager:
+        kw["enforce_eager"] = True
+    if args.cpu_offload_gb:
+        kw["cpu_offload_gb"] = args.cpu_offload_gb
     if args.quantization:
         kw["quantization"] = args.quantization
     llm = LLM(**kw)
@@ -129,7 +144,7 @@ def main():
             prompts.append(text)
             params.append(SamplingParams(
                 n=j.get("n", 1), temperature=j.get("temperature", 1.0), top_p=1.0, max_tokens=mt,
-                logprobs=args.topk if j.get("logprobs", True) else None,
+                logprobs=(j.get("first_token_topk") or args.topk) if j.get("logprobs", True) else None,
                 seed=(zlib.crc32(j["rid"].encode()) & 0x7FFFFFFF) if j.get("seeded") else None))
             keep.append((j, len(prompts) - 1, n_in))
         outs = llm.generate(prompts, params, use_tqdm=False) if prompts else []
@@ -150,6 +165,9 @@ def main():
                             vl = [x for x in top1 if x is not None and not math.isinf(x)]
                             smp["repo_ppl"] = math.exp(sum(vl) / len(vl)) if vl else float("inf")
                             smp["mean_lp"] = float(np.nanmean(lp)) if lp else float("nan")
+                        if j.get("first_token_topk") and s.logprobs:
+                            smp["ft"] = [[v.decoded_token, v.logprob] for v in
+                                         sorted(s.logprobs[0].values(), key=lambda v: v.logprob, reverse=True)]
                         rec["samples"].append(smp)
                         tot_out += smp["n_out"]
                     tot_in += rec["n_in"]

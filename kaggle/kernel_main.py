@@ -21,9 +21,14 @@ def log(*a):
     LOG.write(msg + "\n"); LOG.flush()
 
 
+CLEAN_ENV = {k: v for k, v in os.environ.items()
+             if k not in ("PYTHONPATH", "PYTHONSTARTUP", "PYTHONUSERBASE") and not k.startswith("UV_")}
+CLEAN_ENV["PYTHONNOUSERSITE"] = "1"
+
+
 def sh(cmd, check=True, env=None, capture=False):
     log("$", cmd if len(cmd) < 300 else cmd[:300] + "...")
-    r = subprocess.run(cmd, shell=True, env=env, text=True,
+    r = subprocess.run(cmd, shell=True, env=env or CLEAN_ENV, text=True,
                        stdout=subprocess.PIPE if capture else None, stderr=subprocess.STDOUT if capture else None)
     if check and r.returncode != 0:
         raise RuntimeError(f"command failed ({r.returncode}): {cmd[:200]}\n{(r.stdout or '')[-3000:]}")
@@ -61,9 +66,9 @@ MODEL_DIR = f"{TMP}/models/" + MODEL.replace("/", "__")
 def install(spec):
     if os.path.exists(VENV):
         shutil.rmtree(VENV)
-    sh(f"uv venv -q -p 3.11 {VENV} || uv venv -q {VENV}")
-    sh(f"VIRTUAL_ENV={VENV} uv pip install -q '{spec}' 'huggingface_hub[hf_transfer]' numpy sympy==1.13.1 "
-       f"latex2sympy2==1.9.1 regex tqdm pyyaml")
+    sh(f"uv venv -q --python-preference only-managed -p 3.12 {VENV}")
+    sh(f"uv pip install -q --python {PY} '{spec}' huggingface_hub numpy")
+    sh(f"{PY} -c 'import vllm, huggingface_hub; print(vllm.__version__)'")
 
 
 ok_spec = None
@@ -71,7 +76,7 @@ for spec in CFG.get("vllm_candidates", ["vllm"]):
     try:
         install(spec)
         if not os.path.exists(f"{MODEL_DIR}/config.json"):
-            sh(f"HF_HUB_ENABLE_HF_TRANSFER=1 {PY} -c \"from huggingface_hub import snapshot_download as s; "
+            sh(f"{PY} -c \"from huggingface_hub import snapshot_download as s; "
                f"s('{MODEL}', local_dir='{MODEL_DIR}')\"")
         r = sh(f"cd {CODE} && {PY} -c \"import vllm,torch;print('vllm',vllm.__version__,'torch',torch.__version__,"
                f"torch.cuda.get_device_capability())\"", capture=True)
@@ -93,7 +98,7 @@ for spec in CFG.get("vllm_candidates", ["vllm"]):
     except Exception as e:  # noqa
         log("candidate failed:", spec, repr(e)[:1500])
 assert ok_spec, "no vLLM candidate worked"
-pkgs = sh(f"VIRTUAL_ENV={VENV} uv pip freeze | grep -iE '^(vllm|torch|transformers|xformers|triton)=='",
+pkgs = sh(f"uv pip freeze --python {PY} | grep -iE '^(vllm|torch|transformers|xformers|triton)=='",
           check=False, capture=True).stdout
 log("using", ok_spec, "\n" + pkgs)
 json.dump({"vllm_spec": ok_spec, "packages": pkgs}, open(f"{WORK}/env_info.json", "w"))
@@ -104,6 +109,8 @@ for task in CFG["tasks"]:
     name = task["name"]
     out_dir = f"{WORK}/out/{name}"
     os.makedirs(out_dir, exist_ok=True)
+    if task.get("pre_cmd"):  # e.g. build jobs from an earlier task's outputs
+        sh(f"cd {CODE} && {PY} " + task["pre_cmd"].format(WORK=WORK, CODE=CODE))
     gpus = task.get("gpus", list(range(NGPU)))
     variants = task.get("variants", [{}])  # e.g. speed test with different max_num_seqs per GPU
     procs = []
@@ -119,7 +126,7 @@ for task in CFG["tasks"]:
                f"--out {out} --model {MODEL_DIR} {shard_args} --time_budget_s {max(remaining, 60):.0f} {extra} "
                f"> {out_dir}/log_{i}.txt 2>&1")
         log("launch", name, "gpu", g, extra)
-        procs.append(subprocess.Popen(cmd, shell=True))
+        procs.append(subprocess.Popen(cmd, shell=True, env=CLEAN_ENV))
         time.sleep(task.get("stagger_s", 20))
     codes = [p.wait() for p in procs]
     for i in range(len(gpus)):
