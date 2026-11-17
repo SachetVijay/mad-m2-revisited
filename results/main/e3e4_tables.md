@@ -30,6 +30,7 @@ Contested cells with ≥2 wrong memories: accuracy 42.5% when the wrong answers 
 |---|---|---|---|
 | plan | b_c=2.46, b_e=0.28, b_ce=-0.76 | 0.4397 | 0.1420 |
 | plan+b0 | b_c=2.66, b_e=0.17, b_ce=-0.86, b0=-0.22 | 0.4394 | 0.1414 |
+| plan+bp | b_c=2.35, b_e=0.21, b_ce=-0.73, b0=-0.06, b_p=0.60 | 0.4310 | 0.1386 |
 | A2.1 | alpha=0.385 | 0.5740 | 0.1674 |
 | A2.1*p | alpha=0.003 | 0.6762 | 0.2395 |
 

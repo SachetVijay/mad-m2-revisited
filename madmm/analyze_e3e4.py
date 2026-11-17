@@ -55,13 +55,15 @@ def predict(name, th, c, e, p):
         return expit(logit(p) + th[0] * c - th[1] * e + th[2] * c * e)
     if name == "plan+b0":
         return expit(th[3] + logit(p) + th[0] * c - th[1] * e + th[2] * c * e)
+    if name == "plan+bp":
+        return expit(th[3] + th[4] * logit(p) + th[0] * c - th[1] * e + th[2] * c * e)
     if name == "A2.1":
         return np.exp(-th[0] * e)
     if name == "A2.1*p":
         return p * np.exp(-th[0] * e)
 
 
-NPAR = {"plan": 3, "plan+b0": 4, "A2.1": 1, "A2.1*p": 1}
+NPAR = {"plan": 3, "plan+b0": 4, "plan+bp": 5, "A2.1": 1, "A2.1*p": 1}
 
 
 def fit(name, c, e, p, y):
@@ -119,7 +121,7 @@ def e3_section(rows, L):
             thf = fit(name, c[tr], e[tr], p[tr], y[tr])
             pred[te] = predict(name, thf, c[te], e[te], p[te])
         if name.startswith("plan"):
-            ps = f"b_c={th[0]:.2f}, b_e={th[1]:.2f}, b_ce={th[2]:.2f}" + (f", b0={th[3]:.2f}" if len(th) > 3 else "")
+            ps = f"b_c={th[0]:.2f}, b_e={th[1]:.2f}, b_ce={th[2]:.2f}" + (f", b0={th[3]:.2f}" if len(th) > 3 else "") + (f", b_p={th[4]:.2f}" if len(th) > 4 else "")
         else:
             ps = f"alpha={th[0]:.3f}"
         L.append(f"| {name} | {ps} | {nll(pred, y):.4f} | {np.mean((pred - y) ** 2):.4f} |")
