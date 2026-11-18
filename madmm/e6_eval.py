@@ -12,10 +12,16 @@ from madmm import analysis as A
 from madmm import core
 
 ROOT = core.ROOT
+FIX = None  # optional (answer, text, query) -> (answer, how) applied to MMLU-Pro answers (lenient regrade audit)
 
 
-def ans_list(rec, d):
-    return [core.parse_response(s["text"], d)["answer"] for s in rec["samples"]] if rec and rec.get("samples") else []
+def ans_list(rec, d, query=None):
+    if not (rec and rec.get("samples")):
+        return []
+    out = [core.parse_response(s["text"], d)["answer"] for s in rec["samples"]]
+    if FIX and d == "mmlu_pro" and query is not None:
+        out = [FIX(a, s["text"], query)[0] for a, s in zip(out, rec["samples"])]
+    return out
 
 
 def toks(rec):
@@ -34,7 +40,12 @@ def wvote(answers, weights, d):
 def main(e6, glob_, out_md):
     plan = json.load(open(f"{e6}/e6_plan.json")); scores = json.load(open(f"{e6}/e6_scores.json"))
     per = json.load(open(ROOT / "results/main/e2_per_question.json"))
-    pool = A.load_pool(str(ROOT / "results/main/pool/*.jsonl"), keep_text=False)
+    pool = A.load_pool(str(ROOT / "results/main/pool/*.jsonl"), keep_text=FIX is not None)
+    if FIX:
+        for P in pool.values():
+            if P["dataset"] == "mmlu_pro":
+                for s_ in P["samples"]:
+                    s_["answer"] = FIX(s_["answer"], s_.get("text"), P["query"])[0]
     recs = {r["rid"]: r for r in A.iter_records(glob_)}
     for r in A.iter_records(str(ROOT / "results/main/mad/*.jsonl")):
         recs[r["rid"]] = r
@@ -52,6 +63,9 @@ def main(e6, glob_, out_md):
         r1_ans = [s["answer"] for s in S[:3]]
         for m in ("MAD", "MAD-M2(S)", "MAD-M2(O)", "SC-8", "CoT-SC", "CW-vote(6)", "Vote-R1(3)"):
             res[m][k], tok[m][k] = per[k][m]
+        if FIX and d == "mmlu_pro":  # re-score MAD with the same lenient mapping
+            a2 = ans_list(recs.get(f"mad|{k}"), d, P["query"])
+            res["MAD"][k] = core.grade(A.vote_answer([{"answer": a} for a in a2], d), gold, d) if a2 else 0.0
         for name in ("SoD-full-acc", "SoD-free-cheap"):
             act, arg = plan[name][k]
             sc_key = "s_full" if "full" in name else "s_free"
@@ -73,7 +87,7 @@ def main(e6, glob_, out_md):
                 rec = recs.get(rid)
                 if not rec:
                     missing[name] += 1
-                a2 = ans_list(rec, d)
+                a2 = ans_list(rec, d, P["query"])
                 variants["last"] = A.vote_answer([{"answer": a} for a in a2], d) if a2 else ""
                 variants["allvote"] = A.vote_answer([{"answer": a} for a in r1_ans + a2], d) if a2 else ""
                 wk = np.mean([w1[i] for i in arg]) if arg else np.mean(w1)
@@ -83,13 +97,15 @@ def main(e6, glob_, out_md):
                     tr = recs.get(f"sodtag|{k}")
                     if not tr:
                         missing["tags"] += 1
-                    at = ans_list(tr, d)
+                    at = ans_list(tr, d, P["query"])
                     variants["tags"] = A.vote_answer([{"answer": a} for a in at], d) if at else ""
             for v, a in variants.items():
                 # the method aggregates with a confidence-weighted vote over both rounds (Plan, step 3); others are ablations
                 lab = name if v == "wvote" else f"{name} [{ {'allvote': 'ablation: plain vote, both rounds', 'last': 'ablation: last-round vote', 'tags': 'ablation: confidence tags, no mask, last-round vote'}[v]}]"
                 res[lab][k] = core.grade(a, gold, d)
                 tok[lab][k] = cost if v != "tags" else cost - 0  # same order of cost
+    if out_md is None:
+        return res
     L = ["# E6. Select-or-Debate, real runs (Qwen2.5-7B, test split, 2,300 questions)", "",
          "Policies and thresholds chosen on the cal split only. Tokens = measured input+output per question, including "
          "P(True) and program passes for the 'full' combiner.", "",
