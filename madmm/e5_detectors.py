@@ -250,6 +250,8 @@ def main(out_dir):
         L.append(f"| {r_:.2f} | {tt[0] if tt else float('nan'):.3f} | {tt2[0] if tt2 else float('nan'):.3f} |")
     L.append("")
 
+    json.dump({"grid": grid.tolist(), "Z": Z.tolist(), "curves": curves, "mad_pred": mad_pred, "oracle_pred": oracle_pred,
+               "ref": ref, "best": best}, open(out / "breakeven_data.json", "w"))
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
