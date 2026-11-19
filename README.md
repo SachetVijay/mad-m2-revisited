@@ -2,7 +2,8 @@
 
 Course project reproducing *Multi-Agent Debate with Memory Masking* (MAD-M², ICLR 2026; `2603.20215v1.pdf`), and building on it.
 
-**Report:** [report/report.md](report/report.md), with figures F1–F6 in [report/figures/](report/figures/).
+**Report:** [report/report.md](report/report.md) (PDF: [report/report.pdf](report/report.pdf)), with figures F1–F6 in [report/figures/](report/figures/).
+**Slides:** [report/slides/MAD-M2_project.pptx](report/slides/MAD-M2_project.pptx) (32 slides in seven parts, speaker notes included).
 **Plan:** [Plan.md](Plan.md). **Pre-registration:** [notes/preregistration.md](notes/preregistration.md). **Day-by-day log:** [notes/progress.md](notes/progress.md).
 
 ## Results in one paragraph
@@ -62,4 +63,7 @@ Every engine run resumes from its JSONL output.
 
 ```bash
 python -m madmm.figures report/figures     # regenerate F1-F6 from the saved tables
+python report/deck/deck_data.py            # collect slide numbers from the result tables
+node report/deck/build_deck.js             # rebuild the slides (needs pptxgenjs)
+python report/build_pdf.py                 # report.md -> report.pdf (needs markdown + Chrome)
 ```

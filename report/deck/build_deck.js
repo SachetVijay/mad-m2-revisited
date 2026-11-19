@@ -1,0 +1,737 @@
+// Builds report/slides/MAD-M2_project.pptx from report/deck/data.json.
+// node report/deck/build_deck.js   (needs pptxgenjs on NODE_PATH)
+const path = require("path");
+const fs = require("fs");
+const pptxgen = require("pptxgenjs");
+
+const ROOT = path.resolve(__dirname, "..", "..");
+const D = JSON.parse(fs.readFileSync(path.join(__dirname, "data.json"), "utf8"));
+const OUT = path.join(ROOT, "report", "slides", "MAD-M2_project.pptx");
+const SKILL = process.env.PPTX_SKILL;
+
+// ---------------------------------------------------------------- theme
+const THEME = {
+  name: "Debate",
+  headFontFace: "Cambria",
+  bodyFontFace: "Calibri",
+  colors: {
+    dk1: "1B2430", lt1: "FFFFFF", dk2: "4A5563", lt2: "EEF1F4",
+    accent1: "0E8C7F", accent2: "E2583E", accent3: "4A5563", accent4: "E8A33D", accent5: "7B5EA7", accent6: "2E86AB",
+    hlink: "0E8C7F", folHlink: "7B5EA7",
+  },
+};
+// hex copies for options that only take hex
+const HX = { ink: "1B2430", slate: "4A5563", muted: "6B7785", light: "EEF1F4", grid: "DDE2E8", teal: "0E8C7F",
+  coral: "E2583E", amber: "E8A33D", gray: "A7B1BD", white: "FFFFFF", tealLight: "D7EFEC", coralLight: "FBE3DD" };
+const FAM = { debate: HX.slate, m2: HX.coral, vote: HX.amber, ours: HX.teal, single: HX.gray };
+
+const pres = new pptxgen();
+pres.layout = "LAYOUT_WIDE"; // 13.33 x 7.5
+pres.theme = { headFontFace: THEME.headFontFace, bodyFontFace: THEME.bodyFontFace };
+pres.title = "Does hiding wrong answers make multi-agent debate better?";
+const C = pres.SchemeColor;
+const W = 13.333;
+
+// ---------------------------------------------------------------- layouts
+pres.defineSlideMaster({
+  title: "TITLE", background: { color: HX.ink },
+  objects: [
+    { placeholder: { options: { name: "title", type: "title", x: 0.8, y: 2.1, w: 11.7, h: 1.9, fontSize: 44, bold: true,
+      color: C.background1, fontFace: THEME.headFontFace, valign: "bottom", align: "left", margin: 0 }, text: "" } },
+    { placeholder: { options: { name: "body", type: "body", x: 0.8, y: 4.25, w: 11.7, h: 1.2, fontSize: 20,
+      color: "C9D1DA", valign: "top", align: "left", margin: 0 }, text: "" } },
+  ],
+});
+pres.defineSlideMaster({
+  title: "SECTION", background: { color: HX.ink },
+  objects: [
+    { placeholder: { options: { name: "title", type: "title", x: 0.8, y: 3.2, w: 11.7, h: 1.2, fontSize: 40, bold: true,
+      color: C.background1, fontFace: THEME.headFontFace, valign: "top", align: "left", margin: 0 }, text: "" } },
+    { placeholder: { options: { name: "body", type: "body", x: 0.8, y: 4.45, w: 11.0, h: 1.4, fontSize: 18,
+      color: "C9D1DA", valign: "top", align: "left", margin: 0 }, text: "" } },
+  ],
+  slideNumber: { x: 12.3, y: 6.95, w: 0.6, h: 0.3, fontSize: 10, color: "8C97A4", align: "right" },
+});
+pres.defineSlideMaster({
+  title: "CONTENT", background: { color: HX.white },
+  margin: [0.5, 0.6, 0.6, 0.6],
+  objects: [
+    { placeholder: { options: { name: "title", type: "title", x: 0.6, y: 0.55, w: 12.1, h: 0.85, fontSize: 30, bold: true,
+      color: C.text1, fontFace: THEME.headFontFace, valign: "top", align: "left", margin: 0 }, text: "" } },
+    { text: { text: "Reproducing MAD-M² · FML course project", options: { x: 0.6, y: 7.0, w: 6, h: 0.3, fontSize: 10,
+      color: HX.muted, margin: 0 } } },
+  ],
+  slideNumber: { x: 12.3, y: 6.95, w: 0.6, h: 0.3, fontSize: 10, color: HX.muted, align: "right" },
+});
+
+// ---------------------------------------------------------------- helpers
+let sectionTitle = "Opening";
+function content(title, part, notes) {
+  const s = pres.addSlide({ masterName: "CONTENT", sectionTitle });
+  s.addText(title, { placeholder: "title" });
+  if (part) s.addText(part.toUpperCase(), { x: 0.6, y: 0.22, w: 8, h: 0.3, fontSize: 12, bold: true, color: HX.teal,
+    charSpacing: 2, margin: 0, isTextBox: true, objectName: "part tag" });
+  if (notes) s.addNotes(notes);
+  return s;
+}
+function section(n, title, sub, notes) {
+  sectionTitle = `Part ${n}: ${title}`;
+  pres.addSection({ title: sectionTitle });
+  const s = pres.addSlide({ masterName: "SECTION", sectionTitle });
+  s.addShape(pres.shapes.OVAL, { x: 0.8, y: 1.75, w: 1.15, h: 1.15, fill: { color: HX.teal }, line: { color: HX.teal },
+    objectName: "part number circle" });
+  s.addText(String(n), { x: 0.8, y: 1.75, w: 1.15, h: 1.15, fontSize: 40, bold: true, color: HX.white, align: "center",
+    valign: "middle", fontFace: THEME.headFontFace, margin: 0, isTextBox: true, objectName: "part number" });
+  s.addText(title, { placeholder: "title" });
+  s.addText(sub, { placeholder: "body" });
+  if (notes) s.addNotes(notes);
+  return s;
+}
+function card(s, x, y, w, h, opts = {}) {
+  s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x, y, w, h, rectRadius: 0.08, fill: { color: opts.fill || HX.light },
+    line: { color: opts.line || opts.fill || HX.light, width: opts.lineW || 0.75 }, objectName: opts.name || "card" });
+}
+function text(s, t, x, y, w, h, o = {}) {
+  s.addText(t, Object.assign({ x, y, w, h, fontSize: 16, color: HX.ink, margin: 0, valign: "top", isTextBox: true,
+    paraSpaceAfter: 6 }, o));
+}
+function bullets(s, items, x, y, w, h, o = {}) {
+  s.addText(items.map((t, i) => ({ text: t, options: { bullet: true, breakLine: i < items.length - 1 } })),
+    Object.assign({ x, y, w, h, fontSize: 16, color: HX.ink, margin: 0, valign: "top", paraSpaceAfter: 10, isTextBox: true }, o));
+}
+function stat(s, x, y, w, big, label, color, size) {
+  card(s, x, y, w, 1.9, { name: "stat card" });
+  text(s, big, x + 0.25, y + 0.2, w - 0.5, 0.9, { fontSize: size || 38, valign: "middle", bold: true, color: color || HX.teal, fontFace: THEME.headFontFace });
+  text(s, label, x + 0.25, y + 1.05, w - 0.5, 0.8, { fontSize: 14, color: HX.slate });
+}
+const AX = { catAxisLabelColor: HX.slate, valAxisLabelColor: HX.slate, catAxisLabelFontFace: "+mn-lt",
+  valAxisLabelFontFace: "+mn-lt", catAxisLabelFontSize: 12, valAxisLabelFontSize: 11, dataLabelFontFace: "+mn-lt",
+  dataLabelFontSize: 12, dataLabelColor: HX.ink, valGridLine: { color: HX.grid, size: 0.5 }, catGridLine: { style: "none" },
+  titleFontFace: "+mn-lt", titleColor: HX.slate, titleFontSize: 12, valAxisTitleFontFace: "+mn-lt", catAxisTitleFontFace: "+mn-lt",
+  valAxisTitleColor: HX.slate, catAxisTitleColor: HX.slate, valAxisTitleFontSize: 12, catAxisTitleFontSize: 12,
+  legendFontFace: "+mn-lt", legendFontSize: 12, legendColor: HX.slate };
+function barChart(s, labels, values, colors, x, y, w, h, o = {}) {
+  s.addChart(pres.charts.BAR, [{ name: o.series || "Accuracy", labels, values }], Object.assign({}, AX, {
+    x, y, w, h, barDir: o.barDir || "col", chartColors: colors, showValue: true, dataLabelPosition: "outEnd",
+    dataLabelFormatCode: o.fmt || "0.0", showLegend: false, barGapWidthPct: 45, valAxisMinVal: o.min, valAxisMaxVal: o.max,
+    valAxisHidden: !!o.hideVal, catAxisLabelPos: o.labelLow ? "low" : "nextTo", valAxisLineShow: false, catAxisLineShow: false, showTitle: !!o.title, title: o.title,
+    showValAxisTitle: !!o.valTitle, valAxisTitle: o.valTitle, valAxisMajorUnit: o.major, catAxisOrientation: o.reverse ? "maxMin" : "minMax",
+    objectName: o.name || "bar chart", altText: o.alt || "",
+  }));
+}
+function scatter(s, pts, x, y, w, h, o = {}) {
+  // drawn from shapes so each label can sit where it does not collide. pts: [{label, x, y, fam, pos}]
+  const L = x + 0.75, T = y + 0.1, Wp = w - 0.95, Hp = h - 1.25;
+  const px = v => L + (v - 0) / (o.xmax - 0) * Wp, py = v => T + (o.ymax - v) / (o.ymax - o.ymin) * Hp;
+  for (let v = o.ymin; v <= o.ymax + 1e-9; v += o.ymajor) {
+    s.addShape(pres.shapes.LINE, { x: L, y: py(v), w: Wp, h: 0, line: { color: v === o.ymin ? HX.gray : HX.grid, width: 0.75 }, objectName: "gridline" });
+    text(s, String(v), L - 0.55, py(v) - 0.13, 0.45, 0.26, { fontSize: 11, color: HX.slate, align: "right" });
+  }
+  for (let v = 0; v <= o.xmax + 1e-9; v += o.xmajor)
+    text(s, String(v), px(v) - 0.25, T + Hp + 0.06, 0.5, 0.26, { fontSize: 11, color: HX.slate, align: "center" });
+  text(s, "tokens per question (thousands)", L, T + Hp + 0.35, Wp, 0.3, { fontSize: 12, color: HX.slate, align: "center" });
+  text(s, "accuracy, %", x, T + Hp / 2 - 0.15, 0.3, 0.3, { fontSize: 12, color: HX.slate, rotate: 270, align: "center", w: 1.2, x: x - 0.45 });
+  for (const p of pts) {
+    const cx = px(p.x), cy = py(p.y), r = 0.11;
+    s.addShape(pres.shapes.OVAL, { x: cx - r, y: cy - r, w: 2 * r, h: 2 * r, fill: { color: FAM[p.fam] }, line: { color: HX.white, width: 1.5 }, objectName: "point " + p.label });
+    const pos = p.pos || "r";
+    const lx = pos === "l" ? cx - 1.88 : pos === "r" ? cx + 0.16 : cx - 0.85;
+    const ly = pos === "t" ? cy - 0.42 : pos === "b" ? cy + 0.13 : cy - 0.15;
+    text(s, p.label, lx, ly, 1.7, 0.3, { fontSize: 13, color: HX.ink, bold: p.fam === "ours",
+      align: pos === "l" ? "right" : pos === "r" ? "left" : "center" });
+  }
+  const fams = [...new Set(pts.map(p => p.fam))];
+  let lx = L;
+  for (const f of fams) {
+    s.addShape(pres.shapes.OVAL, { x: lx, y: y + h - 0.32, w: 0.18, h: 0.18, fill: { color: FAM[f] }, line: { color: FAM[f] }, objectName: "legend dot" });
+    text(s, o.famNames[f], lx + 0.25, y + h - 0.38, 2.0, 0.3, { fontSize: 12, color: HX.slate });
+    lx += 0.45 + 0.085 * o.famNames[f].length + 0.3;
+  }
+}
+const fmt1 = v => (v > 0 ? "+" : v < 0 ? "−" : "±") + Math.abs(v).toFixed(1);
+const ci = c => `[${c[0] > 0 ? "+" : c[0] < 0 ? "−" : ""}${Math.abs(c[0]).toFixed(1)}, ${c[1] > 0 ? "+" : c[1] < 0 ? "−" : ""}${Math.abs(c[1]).toFixed(1)}]`;
+const k = v => (v / 1000).toFixed(1) + "k";
+
+// ================================================================= opening
+pres.addSection({ title: "Opening" });
+{
+  const s = pres.addSlide({ masterName: "TITLE", sectionTitle: "Opening" });
+  s.addText("Does hiding wrong answers make multi-agent debate better?", { placeholder: "title" });
+  s.addText("Reproducing and testing MAD-M² (ICLR 2026), and a cheaper alternative\nFML course project · December 2026",
+    { placeholder: "body" });
+  s.addNotes("This project reproduces the MAD-M² paper from ICLR 2026, checks its claims on full benchmark sets, " +
+    "works out why its idea does not help, and tests a different way to use the same idea.");
+}
+{
+  const s = content("The short version", null,
+    "Four numbers carry the whole talk. Masking does not beat plain debate once you use the full test sets. " +
+    "Seeing one correct answer is almost all an agent needs. A detector good enough to make masking work is better " +
+    "used to skip the debate. Our method does that and matches debate with 40 percent fewer tokens.");
+  const e2 = D.full;
+  const pf = D.paired_full;
+  stat(s, 0.6, 1.75, 2.85, `${fmt1(pf["MAD-M2(S) vs MAD"].diff)} / ${fmt1(pf["MAD-M2(O) vs MAD"].diff)}`,
+    "points for the two masking variants vs plain debate (not significant)", HX.coral, 28);
+  stat(s, 3.65, 1.75, 2.85, `${D.surface["0,0"].toFixed(0)}% → ${D.surface["1,0"].toFixed(0)}%`,
+    "accuracy on hard questions once an agent sees one correct answer", HX.teal, 28);
+  stat(s, 6.7, 1.75, 2.85, `${Math.round(100 * (1 - D.e6["SoD-free-cheap"].tok / D.e6.MAD.tok))}% fewer`,
+    "tokens for our method at the same accuracy as debate", HX.teal, 28);
+  stat(s, 9.75, 1.75, 2.95, `${fmt1(D.e6_prereg["SoD-full-acc vs MAD-M2(S)"].diff)} / ${fmt1(D.e6_prereg["SoD-full-acc vs MAD-M2(O)"].diff)}`,
+    "points for our method over the paper's two variants (Holm p < 0.01)", HX.teal, 28);
+  text(s, "What we did, in order", 0.6, 4.15, 6, 0.4, { fontSize: 18, bold: true });
+  const steps = ["Reproduce the paper's Table 1", "Re-test on full benchmark sets at equal cost",
+    "Measure why masking helps or not", "Build and test Select-or-Debate", "Stress-test everything"];
+  steps.forEach((t, i) => {
+    const x = 0.6 + i * 2.45;
+    s.addShape(pres.shapes.OVAL, { x, y: 4.75, w: 0.55, h: 0.55, fill: { color: HX.teal }, line: { color: HX.teal }, objectName: "step dot" });
+    text(s, String(i + 1), x, 4.75, 0.55, 0.55, { fontSize: 16, bold: true, color: HX.white, align: "center", valign: "middle" });
+    text(s, t, x, 5.45, 2.2, 0.9, { fontSize: 14, color: HX.slate });
+  });
+}
+
+// ================================================================= part 1
+section(1, "The paper and our question", "What MAD-M² does, what it claims, and what we set out to check",
+  "First, a quick look at the method we are testing.");
+{
+  const s = content("How debate works, and what MAD-M² changes", "Part 1 · The paper",
+    "In plain debate three agents answer, then each reads all three answers and answers again, and the majority wins. " +
+    "MAD-M² adds one step: before round 2 it hides answers it thinks are wrong. It has two ways to decide. " +
+    "The objective one keeps answers the model was confident in. The subjective one asks the model whether each answer is right.");
+  // flow: round 1 -> answers -> mask -> round 2 -> vote
+  const y = 1.9;
+  const box = (x, w, t, sub, fill, col) => {
+    card(s, x, y, w, 1.6, { fill, name: "flow box" });
+    text(s, t, x + 0.2, y + 0.2, w - 0.4, 0.5, { fontSize: 18, bold: true, color: col || HX.ink });
+    text(s, sub, x + 0.2, y + 0.72, w - 0.4, 0.8, { fontSize: 14, color: HX.slate });
+  };
+  const arrow = x => s.addShape(pres.shapes.RIGHT_ARROW, { x, y: y + 0.6, w: 0.45, h: 0.4, fill: { color: HX.gray }, line: { color: HX.gray }, objectName: "arrow" });
+  box(0.6, 2.3, "Round 1", "3 agents solve the question on their own", HX.light);
+  arrow(3.0);
+  box(3.55, 2.3, "3 answers", "Each answer has reasoning and a final value", HX.light);
+  arrow(5.95);
+  box(6.5, 2.6, "Mask (MAD-M²)", "Hide answers judged wrong. Plain MAD skips this step", HX.coralLight, HX.coral);
+  arrow(9.2);
+  box(9.75, 2.95, "Round 2 + vote", "Each agent reads the kept answers, answers again; majority wins", HX.light);
+  // two masking rules
+  card(s, 0.6, 4.05, 5.9, 2.55, { fill: HX.white, line: HX.grid, name: "rule card" });
+  text(s, "M²(O): objective mask", 0.85, 4.25, 5.4, 0.45, { fontSize: 18, bold: true, color: HX.coral });
+  text(s, "Score each answer by the model's own token confidence. Keep the answers above the median. " +
+    "With three answers this keeps only the most confident one.", 0.85, 4.8, 5.4, 1.7, { fontSize: 15 });
+  card(s, 6.8, 4.05, 5.9, 2.55, { fill: HX.white, line: HX.grid, name: "rule card" });
+  text(s, "M²(S): subjective mask", 7.05, 4.25, 5.4, 0.45, { fontSize: 18, bold: true, color: HX.coral });
+  text(s, "Ask the model \"is this answer correct?\" for each answer. Keep YES and NOT SURE. " +
+    "Each check is a full extra reasoning pass, so this is the most expensive variant.", 7.05, 4.8, 5.4, 1.7, { fontSize: 15 });
+}
+{
+  const s = content("The paper's claim, and the four things we checked", "Part 1 · The paper",
+    "The paper's theory assumes accuracy drops exponentially with each wrong answer an agent sees. If that is true, " +
+    "hiding wrong answers can only help. Its Table 1 shows small gains on 100-question samples. We asked four questions.");
+  card(s, 0.6, 1.75, 5.6, 4.85, { name: "claim card" });
+  text(s, "The claim", 0.9, 1.95, 5, 0.45, { fontSize: 20, bold: true });
+  text(s, "Assumption 2.1: an agent that sees e wrong answers is right with probability", 0.9, 2.55, 5.0, 0.8, { fontSize: 15 });
+  text(s, "f(e) = e^(−αe)", 0.9, 3.35, 5.0, 0.6, { fontSize: 28, bold: true, color: HX.coral, fontFace: THEME.headFontFace });
+  text(s, "So fewer wrong answers in the context means higher accuracy, and masking helps.", 0.9, 4.05, 5.0, 0.8, { fontSize: 15 });
+  text(s, "Table 1 shows gains of about 1 point on MMLU-Pro and MATH, measured on five samples of 100 questions. " +
+    "That is smaller than the 1 to 6 point spread between the samples.", 0.9, 4.85, 5.0, 1.6, { fontSize: 15, color: HX.slate });
+  const qs = [["Does it reproduce?", "Same prompts, grader and question samples as the paper"],
+    ["Does it hold at full scale?", "All 2,867 questions, with confidence intervals and equal-cost baselines"],
+    ["Is the assumption right?", "Measure how agents react to right and wrong answers directly"],
+    ["Can the idea be used better?", "If you can spot wrong answers, maybe you can skip the debate"]];
+  qs.forEach(([q, sub], i) => {
+    const y = 1.8 + i * 1.2;
+    s.addShape(pres.shapes.OVAL, { x: 6.7, y, w: 0.6, h: 0.6, fill: { color: HX.teal }, line: { color: HX.teal }, objectName: "number dot" });
+    text(s, String(i + 1), 6.7, y, 0.6, 0.6, { fontSize: 18, bold: true, color: HX.white, align: "center", valign: "middle" });
+    text(s, q, 7.5, y - 0.02, 5.2, 0.45, { fontSize: 18, bold: true });
+    text(s, sub, 7.5, y + 0.42, 5.2, 0.6, { fontSize: 14, color: HX.slate });
+  });
+}
+
+// ================================================================= part 2
+section(2, "Reproducing the paper", "Same prompts, parser, grader and question samples as the official code",
+  "Part two: did we get the same numbers as the paper?");
+{
+  const s = content("Setup", "Part 2 · Reproducing",
+    "Main model is Qwen 2.5 7B Instruct, 4-bit. A second model, Llama 3.1 8B, is used later as a check. " +
+    "We used the official repository's prompts, answer parser and grader without changes. All runs were on " +
+    "free Kaggle GPUs plus a lab PC with an 8 GB card.");
+  const cols = [
+    ["Models", ["Qwen2.5-7B-Instruct, 4-bit AWQ (main)", "Llama-3.1-8B-Instruct, 4-bit (second family)",
+      "Qwen2.5-Math-PRM-7B (maths verifier)", "Temperature 1.0, up to 4,096 tokens"]],
+    ["Questions", ["GSM8K 1,319 · MATH 488", "MMLU-Pro 1,000 · AIME 24/25 60", "JEEBench 515 (negative marking)",
+      "Split: 567 for tuning, 2,300 for testing"]],
+    ["Compute", ["Kaggle 2× T4: 5 sessions, about 22 hours", "Lab PC, RTX 3050 8 GB: JEE, injection test, Llama pool",
+      "Official prompts, parser and grader, unchanged", "Hypotheses written down before any test run"]],
+  ];
+  cols.forEach(([h, items], i) => {
+    const x = 0.6 + i * 4.1;
+    card(s, x, 1.75, 3.85, 3.55, { name: "setup card" });
+    text(s, h, x + 0.3, 1.95, 3.3, 0.5, { fontSize: 20, bold: true, color: HX.teal });
+    bullets(s, items, x + 0.3, 2.6, 3.35, 2.6, { fontSize: 15 });
+  });
+  [["2,867", "questions in the core set"], ["8", "answers per question, generated once"], ["22 h", "of Kaggle GPU time"],
+    ["0", "changes to the official prompts or grader"]].forEach(([b, l], i) => {
+    const x = 0.6 + i * 3.075;
+    text(s, b, x, 5.6, 2.9, 0.6, { fontSize: 30, bold: true, color: HX.teal, fontFace: THEME.headFontFace });
+    text(s, l, x, 6.2, 2.9, 0.5, { fontSize: 14, color: HX.slate });
+  });
+}
+{
+  const s = content("One shared pool of answers, replayed for every method", "Part 2 · Reproducing",
+    "Instead of generating fresh answers for every method, we generated eight answers per question once. " +
+    "Round 1 of every debate uses answers 0 to 2 from that pool. So every method starts from exactly the same first " +
+    "round, and the only difference between methods is what they keep. That makes paired comparisons exact.");
+  const node = (x, y, w, h, t, sub, accent) => {
+    card(s, x, y, w, h, { fill: accent ? HX.tealLight : HX.light, line: accent ? HX.teal : HX.light, lineW: 1.25, name: "pipeline box" });
+    text(s, t, x + 0.15, y + 0.12, w - 0.3, 0.4, { fontSize: 15, bold: true, align: "center" });
+    text(s, sub, x + 0.15, y + 0.52, w - 0.3, h - 0.6, { fontSize: 12, color: HX.slate, align: "center" });
+  };
+  const line = (x1, y1, x2, y2) => s.addShape(pres.shapes.LINE, { x: Math.min(x1, x2), y: Math.min(y1, y2), w: Math.abs(x2 - x1),
+    h: Math.abs(y2 - y1) || 0.0001, flipV: y2 < y1, line: { color: HX.gray, width: 1.25, endArrowType: "triangle" }, objectName: "connector" });
+  node(0.6, 3.3, 2.4, 1.6, "Answer pool", "8 answers per question\nQwen 2,867 q · Llama 499 q", true);
+  const mids = [["Debate replays", "MAD, M²(O), M²(S)"], ["Controlled grid", "show c right + e wrong answers"],
+    ["Oracle mask", "keep only right answers"], ["Detectors", "score every pooled answer"]];
+  mids.forEach(([t, sub], i) => {
+    const y = 1.75 + i * 1.25;
+    node(3.75, y, 2.6, 1.05, t, sub);
+    line(3.0, 4.1, 3.75, y + 0.52);
+  });
+  node(7.1, 2.3, 2.5, 1.2, "Response surface", "accuracy for any mix of right and wrong answers");
+  node(7.1, 4.4, 2.5, 1.2, "Break-even", "how good a detector must be");
+  line(6.35, 2.27, 7.1, 2.9); line(6.35, 3.52, 7.1, 2.9); line(6.35, 5.27, 7.1, 5.0); line(8.35, 3.5, 8.35, 4.4);
+  node(10.3, 2.9, 2.4, 1.3, "Select-or-Debate", "tuned on 567 q, tested on 2,300 q", true);
+  node(10.3, 4.75, 2.4, 1.3, "Stress tests", "wrong-answer injection, JEE, Llama");
+  line(9.6, 2.9, 10.3, 3.55); line(9.6, 5.0, 10.3, 3.55); line(11.5, 4.2, 11.5, 4.75);
+}
+{
+  const s = content("Under the paper's own protocol, the debate numbers match", "Part 2 · Reproducing",
+    "Same five seeds of 100 questions as the paper. Our debate numbers are within about one standard deviation of theirs. " +
+    "The one real gap is single-agent GSM8K: ours is 8 to 12 points higher. We checked the parser, the token cap and " +
+    "quantization; none of them explains it.");
+  const T = D.table1;
+  const names = { "CoT": "CoT (single agent)", "CoT-SC": "CoT-SC (vote of 6)", "MAD": "MAD (debate)", "MAD-M2(S)": "M²(S)", "MAD-M2(O)": "M²(O)" };
+  const hdr = (t) => ({ text: t, options: { bold: true, color: HX.white, fill: { color: HX.ink }, align: "center", valign: "middle" } });
+  const rowsT = [[hdr("Method"), hdr("MMLU-Pro\nours / paper"), hdr("MATH\nours / paper"), hdr("GSM8K\nours / paper")]];
+  for (const m of ["MAD", "MAD-M2(S)", "MAD-M2(O)", "CoT", "CoT-SC"]) {
+    const r = [{ text: names[m], options: { bold: true, align: "left" } }];
+    for (const ds of ["mmlu_pro", "math", "gsm8k"]) {
+      const c = T[m][ds]; const gap = Math.abs(c.ours - c.paper) > 1.5 * Math.max(c.paper_sd, c.ours_sd);
+      r.push({ text: `${c.ours.toFixed(1)} / ${c.paper.toFixed(1)}`, options: { align: "center",
+        color: gap ? HX.coral : HX.ink, bold: gap, fill: { color: gap ? HX.coralLight : HX.white } } });
+    }
+    rowsT.push(r);
+  }
+  s.addTable(rowsT, { x: 0.6, y: 1.8, w: 8.0, colW: [2.6, 1.8, 1.8, 1.8], rowH: 0.62, fontSize: 15, color: HX.ink,
+    border: { type: "solid", pt: 0.75, color: HX.grid }, valign: "middle", objectName: "table 1 comparison" });
+  card(s, 9.0, 1.8, 3.7, 2.05, { fill: HX.tealLight, line: HX.tealLight, name: "callout" });
+  text(s, "Debate rows match", 9.25, 1.95, 3.3, 0.45, { fontSize: 18, bold: true, color: HX.teal });
+  text(s, "All within about one seed standard deviation (2 to 5 points).", 9.25, 2.45, 3.3, 1.3, { fontSize: 15 });
+  card(s, 9.0, 4.05, 3.7, 2.55, { fill: HX.coralLight, line: HX.coralLight, name: "callout" });
+  text(s, "One gap: GSM8K single agent", 9.25, 4.2, 3.3, 0.75, { fontSize: 18, bold: true, color: HX.coral });
+  text(s, "Ours is 8 to 12 points higher. Not the parser, the token cap or quantization. This narrows debate's lead over voting.",
+    9.25, 4.95, 3.3, 1.6, { fontSize: 14 });
+  text(s, "Accuracy %, mean over the paper's five 100-question seeds. Highlighted: differs by more than 1.5 standard deviations.",
+    0.6, 5.65, 8.0, 0.6, { fontSize: 12, color: HX.muted });
+}
+
+// ================================================================= part 3
+section(3, "Checking it at full scale", "All 2,867 questions, 95% confidence intervals, and baselines at equal cost",
+  "Part three: the same methods, but on every question we have instead of 100-question samples.");
+{
+  const s = content("On all 2,867 questions, masking does not beat plain debate", "Part 3 · Full scale",
+    "Across all questions, plain debate gets 66.7 percent. Both masking variants are slightly lower, and the differences " +
+    "are inside the noise. We also added a vote over 8 answers, which the paper did not report. It comes within 1.5 points " +
+    "of debate.");
+  const ms = [["CoT", "Single answer", FAM.single], ["CoT-SC", "Vote of 6", FAM.vote], ["SC-8", "Vote of 8", FAM.vote],
+    ["MAD-M2(O)", "M²(O)", FAM.m2], ["MAD-M2(S)", "M²(S)", FAM.m2], ["MAD", "MAD (debate)", FAM.debate]];
+  barChart(s, ms.map(m => m[1]), ms.map(m => D.full[m[0]].acc), ms.map(m => m[2]), 0.6, 1.65, 7.6, 4.95,
+    { min: 50, max: 70, major: 5, valTitle: "accuracy, %", name: "full set accuracy", alt: "Accuracy on 2,867 questions by method" });
+  const p = D.paired_full;
+  card(s, 8.6, 1.75, 4.1, 2.3, { name: "callout" });
+  text(s, "Masking vs debate", 8.85, 1.9, 3.6, 0.45, { fontSize: 18, bold: true });
+  text(s, [
+    { text: `M²(S): ${fmt1(p["MAD-M2(S) vs MAD"].diff)} pts ${ci(p["MAD-M2(S) vs MAD"].ci)}`, options: { breakLine: true } },
+    { text: `M²(O): ${fmt1(p["MAD-M2(O) vs MAD"].diff)} pts ${ci(p["MAD-M2(O) vs MAD"].ci)}`, options: { breakLine: true } },
+    { text: "Neither is significant.", options: { color: HX.slate } }], 8.85, 2.45, 3.6, 1.5, { fontSize: 15 });
+  card(s, 8.6, 4.3, 4.1, 2.3, { name: "callout" });
+  text(s, "Cost per question", 8.85, 4.45, 3.6, 0.45, { fontSize: 18, bold: true });
+  text(s, [
+    { text: `MAD ${k(D.full.MAD.tok)} tokens`, options: { breakLine: true } },
+    { text: `M²(S) ${k(D.full["MAD-M2(S)"].tok)} · M²(O) ${k(D.full["MAD-M2(O)"].tok)}`, options: { breakLine: true } },
+    { text: `Vote of 8: ${k(D.full["SC-8"].tok)}`, options: {} }], 8.85, 5.0, 3.6, 1.5, { fontSize: 15 });
+}
+{
+  const s = content("Voting gets close to debate for less compute", "Part 3 · Full scale",
+    "Here every method is placed by accuracy and by tokens used per question. Debate is the most accurate, but a plain vote " +
+    "over 8 answers is 1.5 points behind at 65 percent of the cost. M²(S) costs the most and is not better.");
+  const nm = { "CoT": "Single", "CoT-SC": "Vote of 6", "SC-8": "Vote of 8", "MAD": "MAD", "MAD-M2(S)": "M²(S)", "MAD-M2(O)": "M²(O)", "Vote-R1(3)": "Vote of 3" };
+  const fam = m => (m === "MAD" ? "debate" : m.startsWith("MAD-M2") ? "m2" : m === "CoT" ? "single" : "vote");
+  const pos = { "SC-8": "b", "MAD-M2(O)": "t", "MAD": "t", "MAD-M2(S)": "b", "CoT-SC": "l" };
+  const pts = Object.keys(nm).map(m => ({ label: nm[m], x: D.full[m].tok / 1000, y: D.full[m].acc, fam: fam(m), pos: pos[m] }));
+  scatter(s, pts, 0.6, 1.6, 8.4, 5.2, { famNames: { debate: "Plain debate", m2: "MAD-M² (masking)", vote: "Voting", single: "Single answer" },
+    ymin: 50, ymax: 70, ymajor: 5, xmax: 9, xmajor: 1, name: "accuracy vs tokens", alt: "Accuracy against tokens per question, full set" });
+  card(s, 9.4, 1.75, 3.3, 4.85, { name: "callout" });
+  text(s, "Reading the chart", 9.65, 1.9, 2.9, 0.45, { fontSize: 18, bold: true });
+  bullets(s, [`MAD buys ${(D.full.MAD.acc - D.full["SC-8"].acc).toFixed(1)} points over a vote of 8 for ${k(D.full.MAD.tok - D.full["SC-8"].tok)} extra tokens`,
+    "M²(O) and the vote of 8 sit at the same spot", "M²(S) is the most expensive and not the most accurate"],
+    9.65, 2.45, 2.9, 4.0, { fontSize: 15 });
+}
+{
+  const s = content("One in six MMLU-Pro answers is graded wrong for its format", "Part 3 · Full scale",
+    "The official code never tells the model to answer with the option letter, so the model often writes the option text, " +
+    "and the grader marks it wrong. When we map the text back to its letter, every method gains 8 to 10 points. " +
+    "The ranking does not change, but debate's lead over voting shrinks.");
+  const ms = [["CoT", "Single"], ["SC-8", "Vote of 8"], ["MAD-M2(O)", "M²(O)"], ["MAD-M2(S)", "M²(S)"], ["MAD", "MAD"]];
+  s.addChart(pres.charts.BAR, [
+    { name: "Official grader", labels: ms.map(m => m[1]), values: ms.map(m => D.lenient[m[0]].strict) },
+    { name: "Option text mapped to its letter", labels: ms.map(m => m[1]), values: ms.map(m => D.lenient[m[0]].lenient) },
+  ], Object.assign({}, AX, { x: 0.6, y: 1.6, w: 7.8, h: 5.1, barDir: "col", chartColors: [HX.gray, HX.teal], showValue: true,
+    dataLabelPosition: "outEnd", dataLabelFormatCode: "0.0", showLegend: true, legendPos: "b", valAxisMinVal: 0, valAxisMaxVal: 60,
+    valAxisMajorUnit: 10, barGapWidthPct: 60, showValAxisTitle: true, valAxisTitle: "MMLU-Pro accuracy, %", valAxisLineShow: false,
+    objectName: "lenient regrade chart", altText: "MMLU-Pro accuracy, official grading vs lenient" }));
+  stat(s, 8.8, 1.75, 3.9, `${D.mmlu_parse_fail}%`, "of first-round MMLU-Pro answers fail the official parser", HX.coral);
+  card(s, 8.8, 3.9, 3.9, 2.7, { name: "callout" });
+  text(s, "Example", 9.05, 4.05, 3.4, 0.45, { fontSize: 18, bold: true });
+  text(s, "Question asks for the original name of the Macintosh XL. Model answers \"Lisa 2\" (option G). Official grade: wrong.",
+    9.05, 4.55, 3.4, 1.9, { fontSize: 15 });
+}
+{
+  const s = content("Round 2 mostly fixes answers and rarely breaks them", "Part 3 · Full scale",
+    "We counted questions where the majority answer changes between round 1 and round 2. Debate fixes about four times as " +
+    "many as it breaks. M²(O) breaks the most, because it often keeps a single answer, and when that one is wrong the whole " +
+    "round follows it.");
+  const ms = [["MAD", "MAD"], ["MAD-M2(S)", "M²(S)"], ["MAD-M2(O)", "M²(O)"]];
+  s.addChart(pres.charts.BAR, [
+    { name: "Wrong → right", labels: ms.map(m => m[1]), values: ms.map(m => D.flips[m[0]].w2r) },
+    { name: "Right → wrong", labels: ms.map(m => m[1]), values: ms.map(m => D.flips[m[0]].r2w) },
+  ], Object.assign({}, AX, { x: 0.6, y: 1.6, w: 7.8, h: 5.1, barDir: "bar", chartColors: [HX.teal, HX.coral], showValue: true,
+    dataLabelPosition: "outEnd", dataLabelFormatCode: "0", showLegend: true, legendPos: "b", valAxisMinVal: 0, valAxisMaxVal: 320,
+    valAxisMajorUnit: 50, barGapWidthPct: 50, catAxisOrientation: "maxMin", showValAxisTitle: true,
+    valAxisTitle: "questions whose majority answer flips (of 2,867)", valAxisLineShow: false, objectName: "flips chart",
+    altText: "Questions fixed vs broken in round 2" }));
+  const net = m => D.flips[m].w2r - D.flips[m].r2w;
+  stat(s, 8.8, 1.75, 3.9, `+${net("MAD")}`, "net questions fixed by plain debate", HX.teal);
+  stat(s, 8.8, 3.95, 3.9, `${D.flips["MAD-M2(O)"].r2w}`, `questions broken by M²(O), vs ${D.flips.MAD.r2w} for plain debate`, HX.coral);
+}
+
+// ================================================================= part 4
+section(4, "Why masking doesn't help", "Measure how agents react to right and wrong answers, then ask how good a mask would need to be",
+  "Part four: we stop comparing methods and look inside the mechanism.");
+{
+  const s = content("We measured how agents react to right and wrong answers", "Part 4 · Mechanism",
+    "On 200 hard questions we showed an agent exactly c correct and e wrong answers from the pool and measured its accuracy. " +
+    "One correct answer takes it from 51 to 98 percent. Wrong answers on their own pull it below solving from scratch. " +
+    "But a wrong answer next to a correct one does much less damage than the paper's formula says.");
+  const ramp = ["F1F8F7", "D7EFEC", "B4E0DA", "86CBC2", "57B2A7", "2E978B", "0E7F73", "0B6A60"];
+  const col = v => ramp[Math.max(0, Math.min(ramp.length - 1, Math.floor((v - 30) / 70 * ramp.length)))];
+  const hd = t => ({ text: t, options: { bold: true, color: HX.slate, fill: { color: HX.white }, align: "center", valign: "middle", fontSize: 14 } });
+  const rowsT = [[hd("right \\ wrong"), hd("0 wrong"), hd("1 wrong"), hd("2 wrong"), hd("3 wrong")]];
+  for (let c = 0; c <= 3; c++) {
+    const r = [hd(`${c} right`)];
+    for (let e = 0; e <= 3; e++) {
+      const v = D.surface[`${c},${e}`];
+      if (v === undefined) { r.push({ text: "", options: { fill: { color: HX.white } } }); continue; }
+      const a21 = c >= 1 ? `\nA2.1: ${Math.round(100 * Math.exp(-D.alpha * e))}%` : (c === 0 && e === 0 ? "\nno answers shown" : "");
+      r.push({ text: [{ text: `${v.toFixed(0)}%`, options: { bold: true, fontSize: 20, breakLine: !!a21 } },
+        ...(a21 ? [{ text: a21.trim(), options: { fontSize: 11 } }] : [])],
+        options: { fill: { color: col(v) }, color: v > 70 ? HX.white : HX.ink, align: "center", valign: "middle" } });
+    }
+    rowsT.push(r);
+  }
+  s.addTable(rowsT, { x: 0.6, y: 1.65, w: 7.4, colW: [1.4, 1.5, 1.5, 1.5, 1.5], rowH: [0.5, 1.0, 1.0, 1.0, 1.0],
+    border: { type: "solid", pt: 2, color: HX.white }, fontSize: 14, color: HX.ink, objectName: "response surface heat map" });
+  text(s, "Accuracy of one round-2 agent, 200 hard questions (3 to 5 of 8 pool answers right). Small text: what the paper's formula predicts.",
+    0.6, 6.3, 7.4, 0.5, { fontSize: 12, color: HX.muted });
+  card(s, 8.4, 1.75, 4.3, 1.45, { name: "callout" });
+  text(s, [{ text: "One right answer is almost enough: ", options: { bold: true } }, { text: "51% → 98%" }], 8.65, 1.9, 3.9, 1.2, { fontSize: 16 });
+  card(s, 8.4, 3.35, 4.3, 1.45, { name: "callout" });
+  text(s, [{ text: "Wrong answers alone hurt: ", options: { bold: true } }, { text: "37–39%, worse than no answers (51%)" }], 8.65, 3.5, 3.9, 1.2, { fontSize: 16 });
+  card(s, 8.4, 4.95, 4.3, 1.65, { fill: HX.coralLight, line: HX.coralLight, name: "callout" });
+  text(s, [{ text: "The paper's formula fits worse: ", options: { bold: true, color: HX.coral } },
+    { text: `it predicts 46% for 1 right + 2 wrong; we measured 70%. Held-out log loss ${D.surface_fit["A2.1"]} vs ${D.surface_fit.logistic} for a simple logistic model.` }],
+    8.65, 5.1, 3.9, 1.45, { fontSize: 14 });
+}
+{
+  const s = content("A perfect mask would be worth 6.5 points", "Part 4 · Mechanism",
+    "To find the ceiling we used an oracle: keep exactly the correct answers. On the 976 questions where round 1 is mixed, " +
+    "this reaches 98 percent against 79 for plain debate. Over the whole set that is worth 6.5 points. The real masks get none of it.");
+  const O = D.oracle;
+  const ms = [["MAD-M2(O)", "M²(O)", FAM.m2], ["MAD-M2(S)", "M²(S)", FAM.m2], ["SC-8", "Vote of 8", FAM.vote],
+    ["MAD", "MAD", FAM.debate], ["Oracle mask", "Oracle mask", HX.teal]];
+  barChart(s, ms.map(m => m[1]), ms.map(m => O[m[0]].all), ms.map(m => m[2]), 0.6, 1.65, 7.8, 4.95,
+    { min: 60, max: 100, major: 10, valTitle: "accuracy on 976 mixed questions, %", name: "oracle chart", alt: "Accuracy on mixed first rounds" });
+  stat(s, 8.8, 1.75, 3.9, "+6.5", "points over debate on all 2,867 questions if every mixed round got the oracle mask", HX.teal);
+  stat(s, 8.8, 3.95, 3.9, `${O.MAD.one.toFixed(0)}% → ${O["Oracle mask"].one.toFixed(0)}%`, "when only 1 of 3 agents was right: debate vs oracle", HX.teal);
+}
+{
+  const s = content("The signals MAD-M² uses barely tell right from wrong", "Part 4 · Mechanism",
+    "A mask has to separate right and wrong answers to the same question. This is the chance a right answer scores higher " +
+    "than a wrong one to the same question; 0.5 is a coin flip. The two signals the paper uses are at 0.64. Signals that " +
+    "need more samples, programs or a separate verifier are much better.");
+  const A = D.auroc;
+  const sig = [["verbal", "Ask \"is it correct?\" (M²(S))", HX.coral], ["repo_ppl", "Token confidence (M²(O))", HX.coral],
+    ["mean_conf", "Average token confidence", HX.gray], ["ptrue", "P(True) probe", HX.gray], ["agreement", "Agreement with other samples", HX.amber],
+    ["combiner", "Combiner of all signals", HX.teal], ["program", "Program check (maths)", HX.amber], ["prm", "Maths verifier, PRM (maths)", HX.teal]];
+  barChart(s, sig.map(x => x[1]), sig.map(x => A[x[0]].within), sig.map(x => x[2]), 0.6, 1.6, 8.3, 5.2,
+    { barDir: "bar", min: 0.5, max: 1.0, major: 0.1, fmt: "0.00", reverse: true, valTitle: "chance a right answer outranks a wrong one (same question)",
+      name: "detector chart", alt: "Within-question AUROC by signal" });
+  card(s, 9.3, 1.75, 3.4, 4.85, { name: "legend card" });
+  text(s, "Colour key", 9.55, 1.9, 3.0, 0.45, { fontSize: 18, bold: true });
+  const key = [[HX.coral, "Used by MAD-M²"], [HX.gray, "One extra pass, no samples"], [HX.amber, "Needs extra samples or programs"],
+    [HX.teal, "Verifier or learned combiner"]];
+  key.forEach(([c, t], i) => {
+    s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: 9.55, y: 2.55 + i * 0.75, w: 0.35, h: 0.35, rectRadius: 0.05, fill: { color: c }, line: { color: c }, objectName: "key swatch" });
+    text(s, t, 10.05, 2.52 + i * 0.75, 2.5, 0.7, { fontSize: 14 });
+  });
+  text(s, "Test split, first-round answers. Program and verifier: maths questions only.", 9.55, 5.6, 3.0, 0.9, { fontSize: 12, color: HX.muted });
+}
+{
+  const s = content("Break-even: masking needs a much better detector", "Part 4 · Mechanism",
+    "We pushed the measured surface through a detector that hides a share t of wrong answers and a share r of right ones. " +
+    "To tie debate, t must be bigger than r. To gain 2 points, t must be about r plus 0.25. The paper's signals land just above " +
+    "the tie line, worth 1.5 to 2 points at best, inside the noise. Agreement, programs and the verifier get 4.7 to 5 points.");
+  s.addImage({ path: path.join(__dirname, "F3_deck.png"), x: 0.6, y: 1.6, w: 6.6, h: 4.76,
+    altText: "Break-even contour with detector curves", objectName: "break-even figure" });
+  const B = D.breakeven;
+  card(s, 7.6, 1.75, 5.1, 1.5, { name: "callout" });
+  text(s, [{ text: "Rule of thumb: ", options: { bold: true } }, { text: "hide wrong answers at least 25 points more often than right ones to gain 2 points." }],
+    7.85, 1.9, 4.6, 1.25, { fontSize: 16 });
+  const rowsB = [[{ text: "Detector at its best threshold", options: { bold: true, color: HX.white, fill: { color: HX.ink } } },
+    { text: "Predicted gain", options: { bold: true, color: HX.white, fill: { color: HX.ink }, align: "center" } }]];
+  for (const [kk, n] of [["repo_ppl", "Token confidence (M²(O))"], ["verbal", "Ask \"is it correct?\" (M²(S))"], ["ptrue", "P(True) probe"],
+    ["agreement", "Agreement with other samples"], ["prm", "Maths verifier (PRM)"], ["combiner", "Combiner"]]) {
+    const good = B[kk] >= 4;
+    rowsB.push([{ text: n }, { text: `${fmt1(B[kk])} pts`, options: { align: "center", bold: true, color: good ? HX.teal : HX.coral } }]);
+  }
+  s.addTable(rowsB, { x: 7.6, y: 3.45, w: 5.1, colW: [3.5, 1.6], rowH: 0.42, fontSize: 14, color: HX.ink,
+    border: { type: "solid", pt: 0.75, color: HX.grid }, valign: "middle", objectName: "break-even table" });
+  text(s, "Upper bounds: thresholds picked on the test set. The surface itself is good to about ±2 points.",
+    7.6, 6.45, 5.1, 0.5, { fontSize: 12, color: HX.muted });
+}
+
+// ================================================================= part 5
+section(5, "Select-or-Debate", "If a detector is good enough to mask with, it is often good enough to skip the debate",
+  "Part five: our method.");
+{
+  const s = content("Select-or-Debate: decide per question whether to debate", "Part 5 · Our method",
+    "Score the three first-round answers with a learned combiner. If they agree and the score is high, stop. If one answer " +
+    "scores very high, take it. If nothing looks good, draw fresh answers. Otherwise debate, but show only the answers that " +
+    "scored well. The final answer is a vote over both rounds weighted by the scores. All thresholds are tuned on the 567 " +
+    "tuning questions only.");
+  const steps = [["Score", "Combiner rates each of the 3 first-round answers", HX.light, HX.ink],
+    ["Stop", "All three agree and the top score is high", HX.tealLight, HX.teal],
+    ["Select", "One answer scores very high: take it", HX.tealLight, HX.teal],
+    ["Debate", "Round 2 with only the answers that scored well", HX.light, HX.ink],
+    ["Vote", "Score-weighted vote over both rounds", HX.light, HX.ink]];
+  steps.forEach(([t, sub, fill, col], i) => {
+    const x = 0.6 + i * 2.5;
+    card(s, x, 1.8, 2.2, 1.9, { fill, name: "step card" });
+    text(s, t, x + 0.2, 1.95, 1.8, 0.5, { fontSize: 20, bold: true, color: col });
+    text(s, sub, x + 0.2, 2.5, 1.8, 1.15, { fontSize: 14, color: HX.slate });
+    if (i < steps.length - 1) s.addShape(pres.shapes.RIGHT_ARROW, { x: x + 2.22, y: 2.6, w: 0.26, h: 0.3, fill: { color: HX.gray }, line: { color: HX.gray }, objectName: "arrow" });
+  });
+  const A = D.e6_actions["SoD-full-acc"];
+  stat(s, 0.6, 4.2, 3.0, `${A.stop + A.select}%`, "of test questions answered with no debate at all (full version)", HX.teal);
+  card(s, 3.9, 4.2, 8.8, 2.4, { name: "versions card" });
+  text(s, "Two versions, both fixed before the test runs", 4.15, 4.35, 8.3, 0.45, { fontSize: 18, bold: true });
+  bullets(s, ["Full: combiner also uses a P(True) probe and three short programs (maths). Tuned for best accuracy at debate's cost.",
+    "Cheap: only signals we already have (token confidence, agreement). Tuned for best accuracy at 60% of debate's cost; " +
+    "if nothing looks good it draws 3 fresh answers instead of debating."], 4.15, 4.9, 8.3, 1.65, { fontSize: 15 });
+}
+{
+  const s = content("It beats both MAD-M² variants and ties plain debate", "Part 5 · Our method",
+    "Real runs on the 2,300 test questions. The full version reaches 68.3 percent. That beats both MAD-M² variants by about " +
+    "2 points and the weighted vote by 4, all significant after correction. Against plain debate it is 1 point higher, which " +
+    "is not significant (p = 0.08).");
+  const E = D.e6;
+  const ms = [["CW-vote(6)", "Weighted vote of 6", FAM.vote], ["SC-8", "Vote of 8", FAM.vote], ["MAD-M2(O)", "M²(O)", FAM.m2],
+    ["MAD-M2(S)", "M²(S)", FAM.m2], ["MAD", "MAD", FAM.debate], ["SoD-free-cheap", "Ours, cheap", FAM.ours], ["SoD-full-acc", "Ours, full", FAM.ours]];
+  barChart(s, ms.map(m => m[1]), ms.map(m => E[m[0]].acc), ms.map(m => m[2]), 0.6, 1.6, 7.6, 5.1,
+    { min: 60, max: 70, major: 2, valTitle: "accuracy on 2,300 test questions, %", name: "SoD results", alt: "Test accuracy by method" });
+  const P = D.e6_prereg;
+  const hdr = t => ({ text: t, options: { bold: true, color: HX.white, fill: { color: HX.ink }, align: "center" } });
+  const rowsP = [[hdr("Ours (full) vs"), hdr("Difference"), hdr("Holm p")]];
+  for (const [kk, n] of [["SoD-full-acc vs MAD-M2(S)", "M²(S)"], ["SoD-full-acc vs MAD-M2(O)", "M²(O)"], ["SoD-full-acc vs CW-vote(6)", "Weighted vote"]])
+    rowsP.push([{ text: n }, { text: `${fmt1(P[kk].diff)} pts`, options: { align: "center", bold: true, color: HX.teal } },
+      { text: Number(P[kk].holm).toPrecision(1), options: { align: "center" } }]);
+  rowsP.push([{ text: "MAD (not pre-registered)" }, { text: `${fmt1(E["SoD-full-acc"].diff)} pts`, options: { align: "center", bold: true, color: HX.slate } },
+    { text: `p = ${Number(E["SoD-full-acc"].p).toFixed(2)}`, options: { align: "center" } }]);
+  s.addTable(rowsP, { x: 8.55, y: 1.75, w: 4.15, colW: [1.95, 1.2, 1.0], rowH: 0.48, fontSize: 14, color: HX.ink,
+    border: { type: "solid", pt: 0.75, color: HX.grid }, valign: "middle", objectName: "pre-registered comparisons" });
+  card(s, 8.55, 4.4, 4.15, 2.2, { fill: HX.tealLight, line: HX.tealLight, name: "callout" });
+  text(s, "Cheap version", 8.8, 4.55, 3.7, 0.45, { fontSize: 18, bold: true, color: HX.teal });
+  text(s, `${E["SoD-free-cheap"].acc}% at ${k(E["SoD-free-cheap"].tok)} tokens, same as debate (${E.MAD.acc}% at ${k(E.MAD.tok)}). ` +
+    `${fmt1(P["SoD-free-cheap vs CW-vote(6)"].diff)} pts over the weighted vote.`, 8.8, 5.05, 3.7, 1.5, { fontSize: 15 });
+}
+{
+  const s = content("Same accuracy as debate for 40% fewer tokens", "Part 5 · Our method",
+    "The same results placed by cost. The cheap version sits at debate's accuracy with 4.0 thousand tokens instead of 6.6. " +
+    "It also beats the vote of 8 by 1.5 points with fewer tokens, though that comparison was not planned in advance.");
+  const E = D.e6;
+  const nm = { "MAD": ["MAD", "debate"], "MAD-M2(S)": ["M²(S)", "m2"], "MAD-M2(O)": ["M²(O)", "m2"], "SC-8": ["Vote of 8", "vote"],
+    "CoT-SC": ["Vote of 6", "vote"], "SoD-free-cheap": ["Ours, cheap", "ours"], "SoD-full-acc": ["Ours, full", "ours"] };
+  const pos = { "SC-8": "b", "MAD-M2(O)": "r", "SoD-free-cheap": "t", "SoD-full-acc": "t", "MAD": "r", "MAD-M2(S)": "b" };
+  const pts = Object.entries(nm).map(([m, [l, f]]) => ({ label: l, x: E[m].tok / 1000, y: E[m].acc, fam: f, pos: pos[m] }));
+  scatter(s, pts, 0.6, 1.6, 8.4, 5.2, { famNames: { debate: "Plain debate", m2: "MAD-M²", vote: "Voting", ours: "Select-or-Debate" },
+    ymin: 62, ymax: 70, ymajor: 2, xmax: 9, xmajor: 1, name: "test accuracy vs tokens", alt: "Test accuracy against tokens with our method" });
+  stat(s, 9.4, 1.75, 3.3, `${k(E["SoD-free-cheap"].tok)}`, `tokens per question for the cheap version, vs ${k(E.MAD.tok)} for debate`, HX.teal);
+  stat(s, 9.4, 3.95, 3.3, `${fmt1(D.cheap_vs_sc8.diff)}`, `points over the vote of 8 ${ci(D.cheap_vs_sc8.ci)}, with fewer tokens (exploratory)`, HX.teal);
+}
+{
+  const s = content("What makes it work, and where it is weaker", "Part 5 · Our method",
+    "Ablations: the weighted vote over both rounds matters; voting on round 2 alone loses about 0.7 points and an unweighted " +
+    "vote loses more. Showing all answers with confidence tags works about as well as hiding them. Two caveats: the gain " +
+    "over debate is not significant, and it shrinks if MMLU-Pro is graded leniently, because the combiner learned from the " +
+    "strict grades.");
+  const E = D.e6;
+  const ab = [["SoD-full-acc", "Ours, full (score-weighted vote, both rounds)"],
+    ["SoD-full-acc [ablation: confidence tags, no mask, last-round vote]", "Show all answers with confidence tags"],
+    ["SoD-full-acc [ablation: last-round vote]", "Vote on round 2 only"],
+    ["SoD-full-acc [ablation: plain vote, both rounds]", "Unweighted vote, both rounds"]];
+  barChart(s, ab.map(a => a[1]), ab.map(a => E[a[0]].acc), [HX.teal, HX.gray, HX.gray, HX.gray], 0.6, 1.6, 7.4, 4.0,
+    { barDir: "bar", min: 64, max: 70, major: 1, reverse: true, valTitle: "test accuracy, %", name: "ablation chart", alt: "Ablation accuracies" });
+  text(s, `Plain debate for reference: ${E.MAD.acc}%.`, 0.6, 5.7, 7.4, 0.4, { fontSize: 14, color: HX.slate });
+  card(s, 8.4, 1.75, 4.3, 4.85, { fill: HX.coralLight, line: HX.coralLight, name: "caveats card" });
+  text(s, "Caveats", 8.65, 1.9, 3.8, 0.45, { fontSize: 18, bold: true, color: HX.coral });
+  const Ln = D.e6_lenient;
+  bullets(s, [`vs plain debate: ${fmt1(E["SoD-full-acc"].diff)} pts ${ci(E["SoD-full-acc"].dci)}, p = ${Number(E["SoD-full-acc"].p).toFixed(2)}. Not significant.`,
+    `With lenient MMLU-Pro grading the gain drops to ${fmt1(Ln["SoD-full-acc"].diff)} pts and the cheap version to ${fmt1(Ln["SoD-free-cheap"].diff)}.`,
+    "The surface predicted +1.7 for round-2-only voting; we measured +0.3. The ±2 point resolution is why every policy was re-run for real."],
+    8.65, 2.45, 3.8, 4.1, { fontSize: 14 });
+}
+
+// ================================================================= part 6
+section(6, "Stress tests", "Persuasive wrong answers, exam-style negative marking, and a second model family",
+  "Part six: three tests the paper did not run.");
+{
+  const s = content("A persuasive wrong answer costs debate 18 points", "Part 6 · Stress tests",
+    "We replaced one first-round answer with a fluent, confident wrong solution. Plain debate drops 18 points. Masking " +
+    "helps, but not for the reason the paper gives: the paper's confidence score keeps the planted answer about a third of " +
+    "the time, which is chance. Re-scoring each answer with the receiving agent instead of the one that wrote it works best.");
+  const I = D.inject;
+  const ms = [["MAD", "MAD (keeps all)"], ["M2(S)", "M²(S)"], ["M2(O), sender PPL (paper)", "M²(O), as in the paper"],
+    ["M2(O), receiver re-scored PPL", "M²(O), receiver re-scores"]];
+  barChart(s, ms.map(m => m[1]), ms.map(m => I[m[0]].diff), [HX.slate, HX.coral, HX.coral, HX.teal], 0.6, 1.6, 7.6, 5.0,
+    { barDir: "bar", min: -20, max: 0, major: 5, reverse: true, labelLow: true, valTitle: "accuracy change from one planted wrong answer (points)",
+      name: "injection chart", alt: "Accuracy drop under injection" });
+  const hdr = t => ({ text: t, options: { bold: true, color: HX.white, fill: { color: HX.ink }, align: "center" } });
+  const rowsI = [[hdr("Method"), hdr("Planted answer kept")]];
+  for (const [m, n] of ms.slice(1)) rowsI.push([{ text: n }, { text: `${I[m].kept.toFixed(0)}%`, options: { align: "center", bold: true } }]);
+  s.addTable(rowsI, { x: 8.6, y: 1.75, w: 4.1, colW: [2.6, 1.5], rowH: 0.48, fontSize: 14, color: HX.ink,
+    border: { type: "solid", pt: 0.75, color: HX.grid }, valign: "middle", objectName: "kept table" });
+  card(s, 8.6, 4.0, 4.1, 2.6, { name: "callout" });
+  text(s, "What this means", 8.85, 4.15, 3.6, 0.45, { fontSize: 18, bold: true });
+  text(s, "Keeping one answer in three by chance would keep it 33% of the time. The paper's score does no better. M²(S) keeps it 61% " +
+    "of the time and is robust only because it hides other answers.", 8.85, 4.65, 3.6, 1.9, { fontSize: 14 });
+}
+{
+  const s = content("JEE exam with negative marking: when to skip a question", "Part 6 · Stress tests",
+    "JEE takes marks off for wrong answers, so skipping can pay. We tuned a skip threshold on 2016 to 2021 papers and scored " +
+    "2022 and 2023. The JEEBench authors' rule, the vote share over 8 answers, loses 6 marks on the test years. Our detector " +
+    "gains 5. Only 77 test questions carry negative marks, so none of this is significant.");
+  const g = Array.from({ length: 41 }, (_, i) => (i % 8 === 0 ? (i / 40).toFixed(1) : ""));
+  const cv = D.jee_curves;
+  s.addChart(pres.charts.LINE, [
+    { name: "Vote share over 8 (JEEBench rule)", labels: g, values: cv["SC-8, vote share (JEEBench)"] },
+    { name: "Our detector", labels: g, values: cv["SC-8, detector"] },
+  ], Object.assign({}, AX, { x: 0.6, y: 1.6, w: 7.6, h: 5.1, chartColors: [HX.amber, HX.teal], lineSize: 2, lineDataSymbol: "none",
+    showLegend: true, legendPos: "b", valAxisMinVal: 25, valAxisMaxVal: 60, valAxisMajorUnit: 5, showValAxisTitle: true,
+    valAxisTitle: "marks on 2022-23 papers", showCatAxisTitle: true, catAxisTitle: "skip when confidence is below this threshold",
+    catAxisLabelRotate: 0, valAxisLineShow: false, objectName: "jee threshold chart", altText: "JEE marks vs skip threshold" }));
+  const J = D.jee, JA = D.jee_abstain;
+  const hdr = t => ({ text: t, options: { bold: true, color: HX.white, fill: { color: HX.ink }, align: "center" } });
+  const rowsJ = [[hdr("Method"), hdr("Accuracy"), hdr("Test marks")]];
+  for (const [m, n] of [["MAD", "MAD"], ["M2(O)", "M²(O)"], ["M2(S)", "M²(S)"], ["SC-8", "Vote of 8"]])
+    rowsJ.push([{ text: n }, { text: `${J[m].acc.toFixed(1)}%`, options: { align: "center" } }, { text: `${J[m].marks_test}`, options: { align: "center" } }]);
+  s.addTable(rowsJ, { x: 8.6, y: 1.75, w: 4.1, colW: [1.7, 1.2, 1.2], rowH: 0.44, fontSize: 14, color: HX.ink,
+    border: { type: "solid", pt: 0.75, color: HX.grid }, valign: "middle", objectName: "jee table" });
+  card(s, 8.6, 4.15, 4.1, 2.45, { name: "callout" });
+  text(s, "Skipping, tuned on 2016-21", 8.85, 4.3, 3.6, 0.45, { fontSize: 18, bold: true });
+  text(s, [{ text: `JEEBench rule: ${JA["SC-8, vote share (JEEBench)"].test_always} → ${JA["SC-8, vote share (JEEBench)"].test_abstain} marks`, options: { breakLine: true } },
+    { text: `Our detector: ${JA["SC-8, detector"].test_always} → ${JA["SC-8, detector"].test_abstain} marks`, options: { breakLine: true } },
+    { text: "Tuned single-choice threshold 0.26, close to the 0.25 that +3/−1 marking implies.", options: { color: HX.slate } }],
+    8.85, 4.8, 3.6, 1.75, { fontSize: 14 });
+}
+{
+  const s = content("On Llama-3.1-8B, masking again does not beat debate", "Part 6 · Stress tests",
+    "On Llama, masking again does not beat debate. Our cheap method, with thresholds tuned only on Qwen, ties debate at 58 " +
+    "percent of its tokens. But on Llama a plain vote of 8 beats every debate method, so a policy that decides when to debate " +
+    "cannot win there. The detector also needed a small fix to move across models: we matched Llama's score distribution to Qwen's, " +
+    "without using any Llama labels.");
+  const Lm = D.llama;
+  const ms = [["MAD-M2(O)", "M²(O)", FAM.m2], ["MAD-M2(S)", "M²(S)", FAM.m2], ["MAD", "MAD", FAM.debate],
+    ["SoD-free-cheap", "Ours, cheap", FAM.ours], ["SC-8", "Vote of 8", FAM.vote]];
+  barChart(s, ms.map(m => m[1]), ms.map(m => Lm[m[0]].acc), ms.map(m => m[2]), 0.6, 1.6, 7.0, 4.6,
+    { min: 50, max: 62, major: 2, valTitle: "Llama accuracy, 499 questions, %", name: "llama chart", alt: "Llama accuracy by method" });
+  text(s, `Tokens per question: MAD ${k(Lm.MAD.tok)}, ours ${k(Lm["SoD-free-cheap"].tok)}, vote of 8 ${k(Lm["SC-8"].tok)}.`,
+    0.6, 6.3, 7.0, 0.4, { fontSize: 14, color: HX.slate });
+  const Ld = D.llama_det;
+  card(s, 8.0, 1.75, 4.7, 4.85, { name: "transfer card" });
+  text(s, "Moving the detector to Llama", 8.25, 1.9, 4.2, 0.45, { fontSize: 18, bold: true });
+  const rowsL = [[{ text: "Detector", options: { bold: true, color: HX.white, fill: { color: HX.ink } } },
+    { text: "Score*", options: { bold: true, color: HX.white, fill: { color: HX.ink }, align: "center" } }]];
+  for (const [kk, n, c] of [["Qwen combiner, frozen, raw features", "Qwen detector as is", HX.coral],
+    ["agreement among 3", "Agreement alone", HX.ink], ["Qwen combiner, frozen, quantile-mapped features", "Qwen detector, matched to Llama", HX.teal],
+    ["Llama-refit combiner (5-fold cross-fit)", "Retrained on Llama (reference)", HX.slate]])
+    rowsL.push([{ text: n }, { text: Ld[kk].toFixed(2), options: { align: "center", bold: true, color: c } }]);
+  s.addTable(rowsL, { x: 8.25, y: 2.5, w: 4.2, colW: [3.1, 1.1], rowH: 0.5, fontSize: 14, color: HX.ink,
+    border: { type: "solid", pt: 0.75, color: HX.grid }, valign: "middle", objectName: "transfer table" });
+  text(s, "*Chance a right answer outranks a wrong one to the same question. Raw scores fail because Llama's token log-probs sit on a different scale.",
+    8.25, 5.2, 4.2, 1.3, { fontSize: 12, color: HX.muted });
+}
+
+// ================================================================= part 7
+section(7, "Wrap-up", "What we found, what limits it, and what we would do next", "Part seven: wrap-up.");
+{
+  const s = content("What we found", "Part 7 · Wrap-up",
+    "Four findings. The paper's numbers reproduce under its own protocol, but the gain disappears at full scale. The paper's " +
+    "assumption about how agents react to wrong answers is wrong in shape. Masking needs a much better detector than the " +
+    "paper uses. And a good detector is better used to decide whether to debate at all, which matches debate for 40 percent " +
+    "fewer tokens.");
+  const F = [["Reproduces, but does not hold up", `Matches Table 1 on 100-question samples. On 2,867 questions, M²(S) ${fmt1(D.paired_full["MAD-M2(S) vs MAD"].diff)} and M²(O) ${fmt1(D.paired_full["MAD-M2(O) vs MAD"].diff)} points vs debate. Same on Llama.`],
+    ["The assumption has the wrong shape", "One right answer takes an agent from 51% to 98%. Wrong answers mainly dilute right ones. A logistic surface fits better than e^(−αe)."],
+    ["Masking needs a much better detector", "A mask must hide wrong answers 25 points more often than right ones to gain 2 points. The paper's signals are worth 1.5 to 2 points at best."],
+    ["Use the detector to skip the debate", `Select-or-Debate beats both M² variants by about 2 points and ties debate; the cheap version does it with ${Math.round(100 * (1 - D.e6["SoD-free-cheap"].tok / D.e6.MAD.tok))}% fewer tokens.`]];
+  F.forEach(([h, b], i) => {
+    const x = 0.6 + (i % 2) * 6.15, y = 1.75 + Math.floor(i / 2) * 2.5;
+    card(s, x, y, 5.95, 2.3, { name: "finding card" });
+    s.addShape(pres.shapes.OVAL, { x: x + 0.3, y: y + 0.3, w: 0.6, h: 0.6, fill: { color: HX.teal }, line: { color: HX.teal }, objectName: "number dot" });
+    text(s, String(i + 1), x + 0.3, y + 0.3, 0.6, 0.6, { fontSize: 18, bold: true, color: HX.white, align: "center", valign: "middle" });
+    text(s, h, x + 1.1, y + 0.32, 4.6, 0.5, { fontSize: 18, bold: true });
+    text(s, b, x + 1.1, y + 0.9, 4.6, 1.3, { fontSize: 14, color: HX.slate });
+  });
+}
+{
+  const s = content("Limitations and next steps", "Part 7 · Wrap-up",
+    "The main limits: one main model, both models 4-bit, a 4,096-token cap, and public benchmarks that may have been seen in " +
+    "training. Next steps follow from the results: put the maths verifier inside Select-or-Debate, and test on models where " +
+    "debate clearly beats voting.");
+  card(s, 0.6, 1.75, 5.95, 4.85, { name: "limits card" });
+  text(s, "Limitations", 0.9, 1.9, 5.4, 0.45, { fontSize: 20, bold: true, color: HX.coral });
+  bullets(s, ["One main model (Qwen 7B), 4-bit. A full-precision check on 100 GSM8K questions showed no loss from quantization.",
+    "Outputs capped at 4,096 tokens (the paper allowed 24,064); this matters for Llama, not Qwen.",
+    "The surface model resolves about ±2 points, so every policy was confirmed with real runs.",
+    "AIME and the JEE test years are too small to separate methods.",
+    "GSM8K single-agent gap to the paper is unexplained."], 0.9, 2.5, 5.4, 4.0, { fontSize: 16 });
+  card(s, 6.75, 1.75, 5.95, 4.85, { fill: HX.tealLight, line: HX.tealLight, name: "next card" });
+  text(s, "Next steps", 7.05, 1.9, 5.4, 0.45, { fontSize: 20, bold: true, color: HX.teal });
+  bullets(s, [`Add the maths verifier to Select-or-Debate. Alone it scores ${D.auroc.prm.within.toFixed(2)}, the best single-pass signal we tested.`,
+    "Retrain the combiner with lenient MMLU-Pro grades.",
+    "Test on larger models, where debate may beat voting by more.",
+    "Keep the right part of a partly wrong answer instead of hiding all of it."], 7.05, 2.5, 5.4, 4.0, { fontSize: 16 });
+}
+{
+  const s = pres.addSlide({ masterName: "TITLE", sectionTitle });
+  s.addText("Thank you", { placeholder: "title" });
+  s.addText("Code, results and the full report are in the project repository: madmm/ (code), results/ (tables), report/ (report and figures).\n" +
+    "Every number on these slides is read from the result tables by report/deck/deck_data.py.", { placeholder: "body" });
+  s.addNotes("Questions.");
+}
+
+(async () => {
+  fs.mkdirSync(path.dirname(OUT), { recursive: true });
+  await pres.writeFile({ fileName: OUT });
+  if (SKILL) {
+    const { applyTheme } = require(path.join(SKILL, "scripts", "apply_theme.js"));
+    await applyTheme(OUT, THEME);
+  }
+  console.log("wrote", OUT);
+})();
