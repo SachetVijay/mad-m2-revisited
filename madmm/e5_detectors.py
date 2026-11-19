@@ -32,7 +32,8 @@ from madmm.analyze_e3e4 import fit, load_e3, predict
 SURF = "plan+bp"  # best held-out E3 model; free slope on logit p_q
 
 SIGNALS = ["verbal", "repo_ppl", "mean_lp", "mean_conf", "lowest_group_conf", "tail_conf", "bottom10_conf",
-           "neg_len", "agreement", "ptrue", "program"]
+           "neg_len", "agreement", "ptrue", "program", "prm", "prm_last"]
+AGENT_ONLY = ["verbal", "prm", "prm_last"]  # exist for agents 0-2 only, so kept out of the 8-answer combiner
 ROOT = core.ROOT
 
 
@@ -59,6 +60,13 @@ def build_table():
         s = r["samples"][0] if r.get("samples") else {}
         ptrue[(k, int(i))] = ptrue_from_ft(s.get("ft", []))
     progs = json.load(open(ROOT / "results/e5/prog_outputs.json"))
+    prm = {}  # Qwen2.5-Math-PRM-7B step rewards (maths sets, agents 0-2)
+    pp = ROOT / "results/e5/prm.jsonl"
+    if pp.exists():
+        for r in map(json.loads, open(pp)):
+            _, k, i = r["rid"].split("|")
+            if r["step_p"]:
+                prm[(k, int(i))] = (min(r["step_p"]), r["step_p"][-1])
     rows = []
     for k, P in pool.items():
         d = P["dataset"]; S = P["samples"]
@@ -88,6 +96,7 @@ def build_table():
                 "neg_len": -float(s["n_out"]),
                 "agreement": (cnt[canons[i]] - 1) / (len(S) - 1) if canons[i] is not None else 0.0,
                 "ptrue": ptrue.get((k, i), float("nan")), "program": prog,
+                "prm": prm.get((k, i), (float("nan"),))[0], "prm_last": prm.get((k, i), (0, float("nan")))[1],
             })
     return rows
 
@@ -139,7 +148,7 @@ def main(out_dir):
     from sklearn.linear_model import LogisticRegression
     from sklearn.preprocessing import StandardScaler
     cal = [r for r in rows if r["split"] == "cal"]; test = [r for r in rows if r["split"] == "test"]
-    cols = [c for c in SIGNALS if c != "verbal"]  # verbal only exists for agents 0-2
+    cols = [c for c in SIGNALS if c not in AGENT_ONLY]
     Xtr, med = features(cal, cols); Xte, _ = features(test, cols, med)
     sc = StandardScaler().fit(Xtr)
     clf = LogisticRegression(C=0.5, max_iter=5000).fit(sc.transform(Xtr), [r["y"] for r in cal])
@@ -165,7 +174,8 @@ def main(out_dir):
         disc[s] = (auroc(v, y), w8, w3, wm)
         L.append(f"| {s} | {disc[s][0]:.3f} | {w8:.3f} | {w3:.3f} | {wm:.3f} | {npairs} |")
     L += ["", "verbal exists only for agents 0-2; program only for maths sets (NaN elsewhere, excluded from that row). "
-          "PRM verifier not run yet.", ""]
+          "prm = Qwen2.5-Math-PRM-7B, minimum step reward (prm_last = reward of the final-answer step); maths sets, "
+          "agents 0-2 only, so it is not part of the combiner.", ""]
 
     # ---------------- break-even
     e3rows = load_e3(str(ROOT / "results/e2/out/e3e4/*.jsonl"), json.load(open(ROOT / "results/main/e3_meta.json")),

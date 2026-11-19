@@ -22,6 +22,7 @@ ROOT = core.ROOT
 SURF, INK, INK2, GRID = "#fcfcfb", "#0b0b0b", "#52514e", "#e4e3df"
 BLUE, ORANGE, AQUA, YELLOW = "#2a78d6", "#eb6834", "#1baf7a", "#eda100"
 GRAY = "#8f8e88"
+MAGENTA = "#e87ba4"
 SEQ = LinearSegmentedColormap.from_list("blue", ["#cde2fb", "#9ec5f4", "#6da7ec", "#3987e5", "#256abf", "#184f95", "#0d366b"])
 # colour follows the entity: debate family / sampling-voting family / Select-or-Debate (ours)
 GRAYS = LinearSegmentedColormap.from_list("grays", ["#f3f2ef", "#dcdbd5", "#bdbcb5", "#9d9c95", "#7d7c76"])
@@ -147,7 +148,7 @@ def f3(out):
         cc = ax.contour(g, g, Z, levels=[lvl], colors=INK, linestyles=sty, linewidths=1.2)
         ax.clabel(cc, fmt={lvl: name}, fontsize=7.5, inline_spacing=4)
     show = [("combiner", "combiner (all signals)", AQUA), ("agreement", "agreement", BLUE), ("ptrue", "P(True)", ORANGE),
-            ("verbal", "verbal YES/NO", YELLOW)]
+            ("verbal", "verbal YES/NO", YELLOW), ("prm", "maths verifier (PRM)", MAGENTA)]
     for s, lab, col in show:
         if s in D["curves"]:
             pts = np.array(D["curves"][s])
@@ -155,7 +156,9 @@ def f3(out):
             ax.plot(pts[:, 0], pts[:, 1], color=col, lw=2, zorder=4, label=lab)
             a, (r_, t_) = D["best"][s]
             ax.plot([r_], [t_], "o", ms=8, mfc=col, mec="white", mew=1.5, zorder=5)
-            ax.annotate(f"{lab}: {100*(a - D['mad_pred']):+.1f} pp", (r_, t_), xytext=(6, -10), textcoords="offset points",
+            off = {"combiner": (14, 16), "prm": (8, -12)}.get(s, (6, -10))
+            ax.annotate(f"{lab}: {100*(a - D['mad_pred']):+.1f} pp", (r_, t_), xytext=off, textcoords="offset points",
+                        ha="right" if off[0] < 0 else "left",
                         fontsize=7.5, color=INK, zorder=6,
                         bbox=dict(boxstyle="round,pad=0.2", fc=SURF, ec="none", alpha=0.85))
     ax.plot([0.004], [0.995], "*", ms=12, color=INK, zorder=5, clip_on=False)

@@ -115,6 +115,14 @@ for task in CFG["tasks"]:
     t_dir = f"{TMP}/models/" + t_model.replace("/", "__")
     if not os.path.exists(f"{t_dir}/config.json"):
         sh(f"{PY} -c \"from huggingface_hub import snapshot_download as s; s('{t_model}', local_dir='{t_dir}')\"")
+    if task.get("cmd"):  # plain command task (e.g. a transformers scoring script), no vLLM engine
+        if task.get("setup"):
+            sh(task["setup"].format(PY=PY))
+        remaining = budget_end - time.time() - 300
+        r = sh(f"cd {CODE} && {PY} " + task["cmd"].format(MODEL_DIR=t_dir, OUT=out_dir, BUDGET=f"{max(remaining, 60):.0f}")
+               + f" > {out_dir}/log_0.txt 2>&1", check=False)
+        log(f"task {name} exit {r.returncode}\n" + open(f"{out_dir}/log_0.txt").read()[-3000:])
+        continue
     gpus = task.get("gpus", list(range(NGPU)))
     variants = task.get("variants", [{}])  # e.g. speed test with different max_num_seqs per GPU
     procs = []

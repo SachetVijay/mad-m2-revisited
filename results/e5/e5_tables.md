@@ -15,9 +15,11 @@ Within-question AUROC = how often a correct answer outscores a wrong answer to t
 | agreement | 0.881 | 0.843 | 0.847 | 0.915 | 15567 |
 | ptrue | 0.760 | 0.737 | 0.738 | 0.804 | 15567 |
 | program | 0.911 | 0.890 | 0.898 | 0.890 | 10924 |
+| prm | 0.911 | 0.906 | 0.906 | 0.906 | 1128 |
+| prm_last | 0.868 | 0.906 | 0.906 | 0.906 | 1128 |
 | combiner | 0.939 | 0.862 | 0.865 | 0.944 | 15567 |
 
-verbal exists only for agents 0-2; program only for maths sets (NaN elsewhere, excluded from that row). PRM verifier not run yet.
+verbal exists only for agents 0-2; program only for maths sets (NaN elsewhere, excluded from that row). prm = Qwen2.5-Math-PRM-7B, minimum step reward (prm_last = reward of the final-answer step); maths sets, agents 0-2 only, so it is not part of the combiner.
 
 ## Break-even (fitted E3 surface, test split, 3 agents, majority of 3)
 
@@ -29,7 +31,9 @@ Best operating point of each detector as a mask (threshold chosen on test for th
 |---|---|---|---|---|
 | combiner | 71.6 | 0.07 | 0.76 | +5.0 |
 | program | 71.5 | 0.13 | 0.91 | +4.8 |
+| prm | 71.3 | 0.10 | 0.76 | +4.7 |
 | agreement | 71.3 | 0.04 | 0.64 | +4.7 |
+| prm_last | 70.7 | 0.14 | 0.69 | +4.0 |
 | ptrue | 69.4 | 0.18 | 0.56 | +2.8 |
 | neg_len | 68.8 | 0.16 | 0.42 | +2.2 |
 | verbal | 68.7 | 0.08 | 0.31 | +2.1 |
