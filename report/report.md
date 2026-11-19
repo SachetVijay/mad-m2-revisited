@@ -24,6 +24,7 @@ MAD-M² ("Multi-Agent Debate with Memory Masking", Tian et al., 2026) changes mu
    - **Against the paper.** It beats both MAD-M² variants by about 2 points (Holm p < 0.01).
    - **Against debate.** It ties plain debate (+1.0 points, p = 0.08).
    - **Cheap version.** It matches debate with 40% fewer tokens, and does the same on Llama with thresholds tuned only on Qwen.
+   - **With the maths verifier (version 2, exploratory).** On maths questions it beats debate by 2.9 points (p < 0.001). But it loses 4.7 on MMLU-Pro, where debate itself is worth 4 points over voting, so overall it ties debate.
    - **Against earlier "debate only when needed" methods.** Deciding per question whether to debate is not new (Eo et al., 2025; Fan et al., 2026). At the same cost, the cheap version beats a DOWN-style confidence gate by 2.7 points (p < 0.001) and early-stopping self-consistency by 1.5 points (p = 0.01). A simple rule, "stop if the three agents agree", comes close: our cheap version is only 0.7 points ahead (not significant), with 18% fewer tokens.
 
 Part 1 lists which parts of this work come from earlier papers and which are ours.
@@ -273,7 +274,7 @@ A mask needs to separate right and wrong answers *to the same question*, so we r
 | Program check, maths only (Gao et al., 2023) | 0.898 |
 | Maths verifier (Qwen2.5-Math-PRM-7B, lowest step score; Zhang et al., 2025), maths only | **0.906** |
 
-**The verifier is the best single-pass signal.** It reads one answer and needs no extra samples. Taking the lowest step score follows Lightman et al. (2024). We loaded the model's backbone and score head directly, because its own code fails on the current transformers library. It covers maths questions only and was not used in the Select-or-Debate runs in Part 5, which were fixed before it was available.
+**The verifier is the best single-pass signal.** It reads one answer and needs no extra samples. Taking the lowest step score follows Lightman et al. (2024). We loaded the model's backbone and score head directly, because its own code fails on the current transformers library. It covers maths questions only. It was not part of the pre-registered Select-or-Debate runs, which were fixed before it was available; version 2 in Part 5 adds it.
 
 ### Break-even
 
@@ -400,6 +401,43 @@ The weighted vote over both rounds is the part that matters. Showing answers wit
   - **The gains shrink.** The full policy's gain over MAD drops to +0.4 [−0.6, +1.5], and the cheap version moves to −1.2 [−2.3, −0.0].
   - **Why:** the combiner was trained on the official grades, so it learned that option-text answers are "wrong". Routing those answers to debate, which repairs the format, is part of its gain under official grading.
 
+### Version 2: lenient labels and the maths verifier (exploratory)
+
+We tried to fix the caveat above and add the best signal from Part 4. Version 2 changes two things:
+1. **Lenient labels.** The combiners are trained on lenient MMLU-Pro labels, with option text mapped to its letter.
+2. **The maths verifier.** Its lowest and last step scores are added as features on maths questions.
+
+Everything else is unchanged: the policy family, the grid, the fitted surface, the two budgets, and tuning only on the 567 tuning questions. We ran 257 new round-2 contexts on the lab PC; the rest reuse earlier runs (`results/e6v2/`). The test split had already been used for version 1, so this is exploratory.
+
+**The detector improves.** Within-question AUROC under lenient labels:
+
+| Combiner | All questions | Maths only |
+|---|---|---|
+| Free, retrained on lenient labels | 0.750 | 0.835 |
+| Free + verifier | 0.803 | 0.921 |
+| Full, retrained on lenient labels | 0.824 | 0.932 |
+| Full + verifier | 0.827 | 0.950 |
+
+**Overall accuracy does not.** On all 2,300 test questions with lenient grading:
+- **Full version 2:** 70.5% at 6,018 tokens, +0.2 points over MAD [−1.0, +1.4].
+- **Cheap version 2:** 69.4% at 3,986 tokens, −0.8 [−2.0, +0.3].
+- **Version 1 for comparison:** 70.7% (full) and 69.1% (cheap).
+
+**The reason shows up when maths and MMLU-Pro are split** (lenient grading):
+
+| Comparison | Maths (1,567 questions) | MMLU-Pro (733 questions) |
+|---|---|---|
+| Full v2 − MAD | **+2.9 [+1.7, +4.0]**, p < 0.001 | −4.7 [−7.2, −2.2], p < 0.001 |
+| Full v2 − full v1 | **+1.3 [+0.5, +2.1]**, p = 0.002 | −3.0 [−4.7, −1.4], p = 0.001 |
+| SC-8 − MAD | +1.2 [−0.1, +2.5] | −4.0 [−6.9, −1.1] |
+
+- **On maths the verifier works.** Version 2 debates on only 9% of maths questions (version 1: 23%) and is 2.9 points more accurate than debate.
+- **On MMLU-Pro, debate itself matters.** Even with lenient grading it beats a vote of 8 by 4 points, so this is not just format repair.
+  - **Why version 2 lost there.** Trained on lenient labels, it stopped trusting debate's format repairs. It debated on 49% of MMLU-Pro questions instead of 69%, and that cost accuracy.
+- **What this means.** One set of thresholds across both kinds of question trades one off against the other.
+  - **Why the surface missed it.** The fitted surface is pooled over all datasets, so it does not see that debate is worth more on MMLU-Pro.
+  - **In hindsight.** Using version 2 on maths and plain debate on MMLU-Pro would be about +2 points over MAD overall. We chose that split after seeing test results, so it is not evidence. A fair test needs thresholds tuned per question type on the tuning split.
+
 ---
 
 ## Part 6. Stress tests
@@ -475,6 +513,7 @@ M²(S) − MAD is +2.7 points [+0.2, +5.2] (p = 0.04 before correction, 28 vs 14
 2. **The assumption.** Assumption 2.1 has the wrong shape. One correct answer nearly decides the outcome, and wrong answers mainly dilute correct ones.
 3. **Detector quality.** Masking only pays with a detector that hides wrong answers about 25 points more often than right ones. The paper's signals are far from that; agreement, program checks and a maths verifier come close.
 4. **Our method.** A good detector is better used to decide whether to debate. Select-or-Debate beats both MAD-M² variants by about 2 points, ties plain debate, and in its cheap form does so with 40% fewer tokens. At equal cost it also beats a DOWN-style confidence gate and early-stopping self-consistency. The idea of debating only when needed is not ours (Eo et al., 2025; Fan et al., 2026); our part is the specific policy and the evidence for it.
+5. **Where debate is worth it depends on the task.** With the maths verifier, skipping debate pays on maths (+2.9 points over debate). On MMLU-Pro, debate beats voting by 4 points and skipping it costs about as much.
 
 ### Limitations
 
@@ -488,8 +527,7 @@ M²(S) − MAD is +2.7 points [+0.2, +5.2] (p = 0.04 before correction, 28 vs 14
 
 ### Next steps
 
-- **Add the maths verifier to Select-or-Debate.** It is the best single-pass signal we tested (0.906).
-- **Retrain the combiner on lenient MMLU-Pro grades.**
+- **Tune thresholds per question type.** Version 2 showed that the verifier pays on maths, while on MMLU-Pro debate is worth keeping. That needs separate thresholds, chosen on the tuning split, and a fresh test set.
 - **Test larger models,** where debate may beat voting by more.
 - **Keep the correct steps of a partly wrong answer** instead of hiding all of it.
 
@@ -543,7 +581,7 @@ AIME 2024 and 2025 problems are from the American Invitational Mathematics Exami
 
 **Compute.**
 - **Kaggle, 2× T4:** five sessions of 136, 539, 480, 134 and 41 minutes (22.2 hours). They ran the answer pool; debate replays, grid and oracle; the Llama debates with P(True) and programs; the Llama Select-or-Debate contexts with the fp16 check; and the maths verifier.
-- **Lab PC, RTX 3050:** the JEEBench runs, the injection test, the Llama pool and the 1,457 Select-or-Debate requests on Qwen (125 minutes).
+- **Lab PC, RTX 3050:** the JEEBench runs, the injection test, the Llama pool and the 1,457 Select-or-Debate requests on Qwen (125 minutes) and the 257 version-2 requests (15 minutes).
 
 **Files.**
 - Tables: `results/*/*.md`
@@ -568,6 +606,7 @@ python -m madmm.e6_policy search results/e6 && python -m madmm.e6_policy jobs re
 python -m madmm.e6_eval results/e6 'results/e6/out/*.jsonl' results/e6/e6_real.md
 python -m madmm.mmlu_lenient results/e6/mmlu_lenient.md
 python -m madmm.e6_baselines results/e6/e6_baselines.md                  # DOWN-style, agreement gate, ESC
+python -m madmm.e6_v2 search results/e6v2 <jobs> && python -m madmm.e6_v2 eval results/e6v2 'results/e6v2/out/*.jsonl'
 python -m madmm.analyze_e7 results/e7 results/e7/e7_injection.md
 python -m madmm.report_jee ... && python -m madmm.jee_abstain results/jee results/jee
 python -m madmm.llama_transfer offline|eval results/llama/sod ...

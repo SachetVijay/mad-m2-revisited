@@ -109,6 +109,10 @@ for r in Bt[1:]:
     d["baselines"][r[0]] = {"acc": num(r[1]), "tok": num(r[2]), "full_minus": num(r[4]), "full_ci": ci(r[4]),
                             "full_p": float(pf.group(1)), "cheap_minus": num(r[5]), "cheap_ci": ci(r[5]), "cheap_p": float(pc.group(1))}
 
+# --- Select-or-Debate v2 (lenient labels + verifier; exploratory)
+d["v2"] = json.load(open(R / "e6v2/v2_real.json"))
+d["v2_auroc"] = {r[0]: {"all": num(r[1]), "maths": num(r[2])} for r in tables(R / "e6v2/search.md")[0][1:]}
+
 # --- E7 injection
 I = rows(tables(R / "e7/e7_injection.md")[0])
 d["inject"] = {m: {"clean": num(v[1]), "inj": num(v[2]), "diff": num(v[3]), "kept": num(v[5])} for m, v in I.items()}

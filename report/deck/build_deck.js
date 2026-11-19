@@ -76,6 +76,7 @@ const SRC = {
   "The signals MAD-M² uses barely tell right from wrong": "P(True): Kadavath et al. (2022) · confidence: Fu et al. (2025) · programs: Chen et al. (2023) · verifier: Zhang et al. (2025)",
   "Select-or-Debate: decide per question whether to debate": "Related: DOWN (Eo et al., 2025), iMAD (Fan et al., 2026) · weighted vote: Taubenfeld et al. (2025)",
   "Against earlier ways of deciding when to debate": "DOWN: Eo et al. (2025) · iMAD: Fan et al. (2026) · ESC: Li et al. (2024)",
+  "Version 2: the verifier pays on maths, not on MMLU-Pro": "Verifier: Qwen2.5-Math-PRM-7B (Zhang et al., 2025) · lenient grading: Part 3",
   "A persuasive wrong answer costs debate 18 points": "Adversarial-agent setting: Amayuelas et al. (2024)",
   "JEE exam with negative marking: when to skip a question": "JEEBench and the vote-share rule: Arora et al. (2023)",
   "On Llama-3.1-8B, masking again does not beat debate": "Llama 3: Grattafiori et al. (2024) · quantile mapping: Panofsky & Brier (1968) · debate vs vote: Choi et al. (2025)",
@@ -683,6 +684,40 @@ section(5, "Select-or-Debate", "If a detector is good enough to mask with, it is
     8.65, 2.45, 3.8, 4.1, { fontSize: 14 });
 }
 
+{
+  const s = content("Version 2: the verifier pays on maths, not on MMLU-Pro", "Part 5 · Our method",
+    "We then tried to fix the grading caveat and add the maths verifier: retrain the detectors on lenient MMLU-Pro labels, " +
+    "add the verifier's step scores, and re-tune on the tuning split only. 257 new debate contexts ran on the lab PC. " +
+    "Overall it ties debate again, but the split by question type is the interesting part. On maths it beats debate by 2.9 " +
+    "points, because the verifier lets it skip most debates safely. On MMLU-Pro it loses 4.7, because there debate itself is " +
+    "worth about 4 points over voting, even with lenient grading. One set of thresholds for both kinds of question cannot get " +
+    "both right. This is exploratory: the test split was already used for version 1.");
+  const C2 = D.v2.cmp;
+  const g = (a, b, grp) => C2[`${a} vs ${b} (${grp}, lenient)`].diff;
+  const v2m = g("SoD2-full-acc", "MAD", "maths"), v2u = g("SoD2-full-acc", "MAD", "mmlu");
+  const v1m = v2m - g("SoD2-full-acc", "SoD-full-acc", "maths"), v1u = v2u - g("SoD2-full-acc", "SoD-full-acc", "mmlu");
+  const labels = ["Maths (1,567 questions)", "MMLU-Pro (733 questions)"];
+  s.addChart(pres.charts.BAR, [
+    { name: "Vote of 8", labels, values: [g("SC-8", "MAD", "maths"), g("SC-8", "MAD", "mmlu")] },
+    { name: "Ours v1, full", labels, values: [v1m, v1u] },
+    { name: "Ours v2, full (+ verifier)", labels, values: [v2m, v2u] },
+  ], Object.assign({}, AX, { x: 0.6, y: 1.6, w: 7.6, h: 5.0, barDir: "col", barGrouping: "clustered", chartColors: [HX.amber, HX.gray, HX.teal],
+    showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: "+0.0;−0.0", showLegend: true, legendPos: "b",
+    valAxisMinVal: -6, valAxisMaxVal: 4, valAxisMajorUnit: 2, showValAxisTitle: true, valAxisTitle: "points vs plain debate (lenient grading)",
+    catAxisLabelPos: "low", valAxisLineShow: false, catAxisLineShow: false, barGapWidthPct: 60,
+    objectName: "v2 by question type", altText: "Accuracy difference from MAD by question type" }));
+  const A2 = D.v2_auroc;
+  card(s, 8.55, 1.75, 4.15, 2.35, { name: "detector card" });
+  text(s, "Detector on maths", 8.8, 1.9, 3.7, 0.45, { fontSize: 18, bold: true });
+  text(s, [{ text: `Free: ${A2.l_free.maths.toFixed(2)} → ${A2.v2free.maths.toFixed(2)} with the verifier`, options: { breakLine: true } },
+    { text: `Full: ${A2.l_full.maths.toFixed(2)} → ${A2.v2full.maths.toFixed(2)}`, options: { breakLine: true } },
+    { text: "Chance a right answer outranks a wrong one.", options: { color: HX.slate, fontSize: 13 } }], 8.8, 2.45, 3.7, 1.6, { fontSize: 15 });
+  card(s, 8.55, 4.3, 4.15, 2.3, { fill: HX.tealLight, line: HX.tealLight, name: "callout" });
+  text(s, "What it means", 8.8, 4.45, 3.7, 0.45, { fontSize: 18, bold: true, color: HX.teal });
+  text(s, "Skipping debate pays on maths. On MMLU-Pro debate beats voting by 4 points, so it should be kept. " +
+    "Next: thresholds per question type.", 8.8, 4.95, 3.7, 1.6, { fontSize: 14 });
+}
+
 // ================================================================= part 6
 section(6, "Stress tests", "Persuasive wrong answers, exam-style negative marking, and a second model family",
   "Part six: three tests the paper did not run.");
@@ -787,8 +822,8 @@ section(7, "Wrap-up", "What we found, what limits it, and what we would do next"
 {
   const s = content("Limitations and next steps", "Part 7 · Wrap-up",
     "The main limits: one main model, both models 4-bit, a 4,096-token cap, and public benchmarks that may have been seen in " +
-    "training. Next steps follow from the results: put the maths verifier inside Select-or-Debate, and test on models where " +
-    "debate clearly beats voting.");
+    "training. Next steps follow from the results: separate thresholds for maths and for MMLU-Pro, a fresh test set, and " +
+    "models where debate clearly beats voting.");
   card(s, 0.6, 1.75, 5.95, 4.85, { name: "limits card" });
   text(s, "Limitations", 0.9, 1.9, 5.4, 0.45, { fontSize: 20, bold: true, color: HX.coral });
   bullets(s, ["One main model (Qwen 7B), 4-bit. A full-precision check on 100 GSM8K questions showed no loss from quantization.",
@@ -798,8 +833,8 @@ section(7, "Wrap-up", "What we found, what limits it, and what we would do next"
     "GSM8K single-agent gap to the paper is unexplained."], 0.9, 2.5, 5.4, 4.0, { fontSize: 16 });
   card(s, 6.75, 1.75, 5.95, 4.85, { fill: HX.tealLight, line: HX.tealLight, name: "next card" });
   text(s, "Next steps", 7.05, 1.9, 5.4, 0.45, { fontSize: 20, bold: true, color: HX.teal });
-  bullets(s, [`Add the maths verifier to Select-or-Debate. Alone it scores ${D.auroc.prm.within.toFixed(2)}, the best single-pass signal we tested.`,
-    "Retrain the combiner with lenient MMLU-Pro grades.",
+  bullets(s, ["Tune thresholds per question type: version 2 shows the verifier pays on maths, while MMLU-Pro needs debate.",
+    "Confirm on a fresh test set; the current one has been used twice.",
     "Test on larger models, where debate may beat voting by more.",
     "Keep the right part of a partly wrong answer instead of hiding all of it."], 7.05, 2.5, 5.4, 4.0, { fontSize: 16 });
 }
