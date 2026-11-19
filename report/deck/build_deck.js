@@ -66,9 +66,25 @@ pres.defineSlideMaster({
 
 // ---------------------------------------------------------------- helpers
 let sectionTitle = "Opening";
+// sources shown in small type at the bottom right of a slide (full list on the reference slides)
+const SRC = {
+  "How debate works, and what MAD-M² changes": "Debate: Du et al. (2024). MAD-M²: Tian et al. (2026).",
+  "The paper's claim, and the four things we checked": "Assumption 2.1 and Table 1: Tian et al. (2026).",
+  "Setup": "Qwen2.5: Yang et al. (2024) · Llama 3: Grattafiori et al. (2024) · AWQ: Lin et al. (2024) · vLLM: Kwon et al. (2023)",
+  "On all 2,867 questions, masking does not beat plain debate": "Bootstrap: Efron & Tibshirani (1993) · McNemar (1947) · Holm (1979)",
+  "Voting gets close to debate for less compute": "Self-consistency: Wang et al. (2023) · weighted vote: Taubenfeld et al. (2025)",
+  "The signals MAD-M² uses barely tell right from wrong": "P(True): Kadavath et al. (2022) · confidence: Fu et al. (2025) · programs: Chen et al. (2023) · verifier: Zhang et al. (2025)",
+  "Select-or-Debate: decide per question whether to debate": "Related: DOWN (Eo et al., 2025), iMAD (Fan et al., 2026) · weighted vote: Taubenfeld et al. (2025)",
+  "Against earlier ways of deciding when to debate": "DOWN: Eo et al. (2025) · iMAD: Fan et al. (2026) · ESC: Li et al. (2024)",
+  "A persuasive wrong answer costs debate 18 points": "Adversarial-agent setting: Amayuelas et al. (2024)",
+  "JEE exam with negative marking: when to skip a question": "JEEBench and the vote-share rule: Arora et al. (2023)",
+  "On Llama-3.1-8B, masking again does not beat debate": "Llama 3: Grattafiori et al. (2024) · quantile mapping: Panofsky & Brier (1968) · debate vs vote: Choi et al. (2025)",
+};
 function content(title, part, notes) {
   const s = pres.addSlide({ masterName: "CONTENT", sectionTitle });
   s.addText(title, { placeholder: "title" });
+  if (SRC[title]) s.addText(SRC[title], { x: 3.9, y: 7.0, w: 8.25, h: 0.3, fontSize: 10, italic: true, color: HX.muted,
+    align: "right", margin: 0, isTextBox: true, objectName: "source" });
   if (part) s.addText(part.toUpperCase(), { x: 0.6, y: 0.22, w: 8, h: 0.3, fontSize: 12, bold: true, color: HX.teal,
     charSpacing: 2, margin: 0, isTextBox: true, objectName: "part tag" });
   if (notes) s.addNotes(notes);
@@ -242,6 +258,42 @@ section(1, "The paper and our question", "What MAD-M² does, what it claims, and
     text(s, String(i + 1), 6.7, y, 0.6, 0.6, { fontSize: 18, bold: true, color: HX.white, align: "center", valign: "middle" });
     text(s, q, 7.5, y - 0.02, 5.2, 0.45, { fontSize: 18, bold: true });
     text(s, sub, 7.5, y + 0.42, 5.2, 0.6, { fontSize: 14, color: HX.slate });
+  });
+}
+
+{
+  const s = content("What we took from earlier work, and what is ours", "Part 1 · The paper",
+    "To be clear about credit. The debate method, the masking method, the voting baselines, the confidence signals and the " +
+    "idea of debating only when needed all come from earlier papers, listed on the left and on the reference slides. " +
+    "What is ours is on the right: the full-scale re-test, the measurements of why masking fails, the specific " +
+    "Select-or-Debate policy and its tests against earlier gating methods, and the stress tests.");
+  card(s, 0.6, 1.75, 6.0, 4.85, { fill: HX.white, line: HX.grid, name: "borrowed card" });
+  text(s, "From earlier work", 0.85, 1.9, 5.5, 0.45, { fontSize: 20, bold: true, color: HX.slate });
+  const hdr = t => ({ text: t, options: { bold: true, color: HX.white, fill: { color: HX.ink } } });
+  const rowsB = [[hdr("What"), hdr("Source")],
+    ["Multi-agent debate", "Du et al. 2024"],
+    ["Memory masking, prompts, grader", "Tian et al. 2026"],
+    ["Voting, weighted voting", "Wang et al. 2023; Taubenfeld et al. 2025"],
+    ["Confidence signals, verifier", "Fu 2025; Kadavath 2022; Chen 2023; Zhang 2025"],
+    ["Debate only when needed", "Eo et al. 2025; Fan et al. 2026"],
+    ["Stop sampling when answers agree", "Li et al. 2024"],
+    ["JEE skip rule", "Arora et al. 2023"]].map(r => r.map(c => (typeof c === "string" ? { text: c } : c)));
+  s.addTable(rowsB, { x: 0.85, y: 2.5, w: 5.5, colW: [2.55, 2.95], rowH: 0.47, fontSize: 13, color: HX.ink,
+    border: { type: "solid", pt: 0.75, color: HX.grid }, valign: "middle", objectName: "borrowed table" });
+  card(s, 6.85, 1.75, 5.85, 4.85, { fill: HX.tealLight, line: HX.tealLight, name: "ours card" });
+  text(s, "Ours", 7.1, 1.9, 5.4, 0.45, { fontSize: 20, bold: true, color: HX.teal });
+  const ours = ["Full-scale, exactly paired re-test at equal cost",
+    "MMLU-Pro answer-format problem in the official setup",
+    "Response surface: a direct test of Assumption 2.1",
+    "Perfect-mask ceiling and the break-even for detectors",
+    "Maths verifier tested as a masking signal",
+    "The Select-or-Debate policy, tested against earlier gating methods",
+    "Stress tests: planted answers, JEE skipping, moving to Llama"];
+  ours.forEach((t, i) => {
+    const y = 2.5 + i * 0.57;
+    s.addShape(pres.shapes.OVAL, { x: 7.1, y: y + 0.03, w: 0.38, h: 0.38, fill: { color: HX.teal }, line: { color: HX.teal }, objectName: "number dot" });
+    text(s, String(i + 1), 7.1, y + 0.03, 0.38, 0.38, { fontSize: 12, bold: true, color: HX.white, align: "center", valign: "middle" });
+    text(s, t, 7.65, y + 0.05, 4.9, 0.4, { fontSize: 14 });
   });
 }
 
@@ -576,6 +628,39 @@ section(5, "Select-or-Debate", "If a detector is good enough to mask with, it is
   stat(s, 9.4, 3.95, 3.3, `${fmt1(D.cheap_vs_sc8.diff)}`, `points over the vote of 8 ${ci(D.cheap_vs_sc8.ci)}, with fewer tokens (exploratory)`, HX.teal);
 }
 {
+  const s = content("Against earlier ways of deciding when to debate", "Part 5 · Our method",
+    "Deciding per question whether to debate is not our idea. DOWN accepts one agent's answer when it is confident, and iMAD " +
+    "learns when to debate. So we built a DOWN-style gate, an agreement gate and early-stopping self-consistency from the same " +
+    "pool, tuned them on the tuning split at the same budgets, and scored them on test. At about four thousand tokens our cheap " +
+    "version beats the DOWN-style gate by 2.7 points and early stopping by 1.5. The simple rule 'stop if all three agree, else " +
+    "debate' is close: we are only 0.7 points ahead, not significant, but with 18 percent fewer tokens. These were added after " +
+    "the main runs, so they are exploratory.");
+  const B = D.baselines, E = D.e6;
+  const dl = "DOWN-style gate (ptrue >= 0.999), tuned for <= 60% of MAD cost", dh = "DOWN-style gate (mean_conf >= 12.1), tuned for <= MAD cost",
+    es = "ESC, window 4, tuned for <= MAD cost", ag = "Agreement gate (stop if 3 agree, else MAD)";
+  const bars = [[`DOWN-style gate · ${k(B[dl].tok)}`, B[dl].acc, HX.gray], [`Early stopping (ESC) · ${k(B[es].tok)}`, B[es].acc, HX.amber],
+    [`Agreement gate · ${k(B[ag].tok)}`, B[ag].acc, HX.gray], [`Ours, cheap · ${k(E["SoD-free-cheap"].tok)}`, E["SoD-free-cheap"].acc, HX.teal],
+    [`DOWN-style gate · ${k(B[dh].tok)}`, B[dh].acc, HX.gray], [`Ours, full · ${k(E["SoD-full-acc"].tok)}`, E["SoD-full-acc"].acc, HX.teal]];
+  barChart(s, bars.map(b => b[0]), bars.map(b => b[1]), bars.map(b => b[2]), 0.6, 1.6, 7.6, 4.7,
+    { barDir: "bar", min: 60, max: 70, major: 2, reverse: true, valTitle: "test accuracy, % (label: method · tokens per question)",
+      name: "baselines chart", alt: "Accuracy of earlier gating baselines and Select-or-Debate" });
+  text(s, "Each baseline tuned on the 567 tuning questions at the same two budgets as ours. Added after the main runs (exploratory).",
+    0.6, 6.35, 7.6, 0.5, { fontSize: 12, color: HX.muted });
+  const hdr = t => ({ text: t, options: { bold: true, color: HX.white, fill: { color: HX.ink }, align: "center" } });
+  const rowsD = [[hdr("Ours, cheap vs"), hdr("Difference"), hdr("p")]];
+  for (const [kk, n] of [[dl, "DOWN-style gate"], [es, "Early stopping"], [ag, "Agreement gate"]]) {
+    const sig = B[kk].cheap_p < 0.05;
+    rowsD.push([{ text: n }, { text: `${fmt1(B[kk].cheap_minus)} pts`, options: { align: "center", bold: true, color: sig ? HX.teal : HX.slate } },
+      { text: B[kk].cheap_p < 0.001 ? "< 0.001" : B[kk].cheap_p.toFixed(2), options: { align: "center" } }]);
+  }
+  s.addTable(rowsD, { x: 8.55, y: 1.75, w: 4.15, colW: [1.9, 1.25, 1.0], rowH: 0.48, fontSize: 14, color: HX.ink,
+    border: { type: "solid", pt: 0.75, color: HX.grid }, valign: "middle", objectName: "baseline comparisons" });
+  card(s, 8.55, 4.0, 4.15, 2.6, { name: "callout" });
+  text(s, "What this shows", 8.8, 4.15, 3.7, 0.45, { fontSize: 18, bold: true });
+  text(s, "Scoring all three first-round answers beats trusting one agent's confidence. A plain agreement rule is close; " +
+    `the full version beats it by ${fmt1(B[ag].full_minus)} points (p = ${B[ag].full_p.toFixed(3)}).`, 8.8, 4.65, 3.7, 1.9, { fontSize: 14 });
+}
+{
   const s = content("What makes it work, and where it is weaker", "Part 5 · Our method",
     "Ablations: the weighted vote over both rounds matters; voting on round 2 alone loses about 0.7 points and an unweighted " +
     "vote loses more. Showing all answers with confidence tags works about as well as hiding them. Two caveats: the gain " +
@@ -689,7 +774,7 @@ section(7, "Wrap-up", "What we found, what limits it, and what we would do next"
   const F = [["Reproduces, but does not hold up", `Matches Table 1 on 100-question samples. On 2,867 questions, M²(S) ${fmt1(D.paired_full["MAD-M2(S) vs MAD"].diff)} and M²(O) ${fmt1(D.paired_full["MAD-M2(O) vs MAD"].diff)} points vs debate. Same on Llama.`],
     ["The assumption has the wrong shape", "One right answer takes an agent from 51% to 98%. Wrong answers mainly dilute right ones. A logistic surface fits better than e^(−αe)."],
     ["Masking needs a much better detector", "A mask must hide wrong answers 25 points more often than right ones to gain 2 points. The paper's signals are worth 1.5 to 2 points at best."],
-    ["Use the detector to skip the debate", `Select-or-Debate beats both M² variants by about 2 points and ties debate; the cheap version does it with ${Math.round(100 * (1 - D.e6["SoD-free-cheap"].tok / D.e6.MAD.tok))}% fewer tokens.`]];
+    ["Use the detector to skip the debate", `Beats both M² variants by about 2 points and ties debate; the cheap version uses ${Math.round(100 * (1 - D.e6["SoD-free-cheap"].tok / D.e6.MAD.tok))}% fewer tokens and beats a DOWN-style gate by ${fmt1(D.baselines["DOWN-style gate (ptrue >= 0.999), tuned for <= 60% of MAD cost"].cheap_minus)} at equal cost.`]];
   F.forEach(([h, b], i) => {
     const x = 0.6 + (i % 2) * 6.15, y = 1.75 + Math.floor(i / 2) * 2.5;
     card(s, x, y, 5.95, 2.3, { name: "finding card" });
@@ -717,6 +802,51 @@ section(7, "Wrap-up", "What we found, what limits it, and what we would do next"
     "Retrain the combiner with lenient MMLU-Pro grades.",
     "Test on larger models, where debate may beat voting by more.",
     "Keep the right part of a partly wrong answer instead of hiding all of it."], 7.05, 2.5, 5.4, 4.0, { fontSize: 16 });
+}
+const REFS = [
+ "Aggarwal, Madaan, Yang & Mausam (2023). Adaptive-Consistency for efficient reasoning with LLMs. EMNLP.",
+ "Amayuelas et al. (2024). MultiAgent collaboration attack: adversarial attacks on LLM debate. Findings of EMNLP.",
+ "Arora, Singh & Mausam (2023). Have LLMs advanced enough? A challenging problem solving benchmark (JEEBench). EMNLP.",
+ "Chen, Ma, Wang & Cohen (2023). Program of thoughts prompting. TMLR.",
+ "Choi, Zhu & Li (2025). Debate or vote: which yields better decisions in multi-agent LLMs? NeurIPS.",
+ "Cobbe et al. (2021). Training verifiers to solve math word problems (GSM8K). arXiv:2110.14168.",
+ "Du, Li, Torralba, Tenenbaum & Mordatch (2024). Improving factuality and reasoning in language models through multiagent debate. ICML.",
+ "Efron & Tibshirani (1993). An Introduction to the Bootstrap. Chapman & Hall.",
+ "Eo, Moon, Zi, Park & Lim (2025). Debate only when necessary (DOWN). arXiv:2504.05047.",
+ "Fan, Yoon & Ji (2026). iMAD: intelligent multi-agent debate for efficient and accurate LLM inference. AAAI.",
+ "Fu, Wang, Tian & Zhao (2025). Deep think with confidence (DeepConf). arXiv:2508.15260.",
+ "Gao et al. (2023). PAL: program-aided language models. ICML.",
+ "Grattafiori et al. (2024). The Llama 3 herd of models. arXiv:2407.21783.",
+ "Hanley & McNeil (1982). The meaning and use of the area under a ROC curve. Radiology.",
+ "Hendrycks et al. (2021). Measuring mathematical problem solving with the MATH dataset. NeurIPS.",
+ "Holm (1979). A simple sequentially rejective multiple test procedure. Scand. J. Statistics.",
+ "Kadavath et al. (2022). Language models (mostly) know what they know. arXiv:2207.05221.",
+ "Kwon et al. (2023). Efficient memory management for LLM serving with PagedAttention (vLLM). SOSP.",
+ "Li et al. (2024). Escape sky-high cost: early-stopping self-consistency for multi-step reasoning. ICLR.",
+ "Lightman et al. (2024). Let's verify step by step. ICLR.",
+ "Lin et al. (2024). AWQ: activation-aware weight quantization for LLM compression. MLSys.",
+ "McNemar (1947). Note on the sampling error of the difference between correlated proportions. Psychometrika.",
+ "Panofsky & Brier (1968). Some Applications of Statistics to Meteorology. Penn State University.",
+ "Smit, Grinsztajn, Duckworth, Barrett & Pretorius (2024). Should we be going MAD? ICML.",
+ "Snell, Lee, Xu & Kumar (2024). Scaling LLM test-time compute optimally. arXiv:2408.03314.",
+ "Taubenfeld et al. (2025). Confidence improves self-consistency in LLMs. arXiv:2502.06233.",
+ "Tian, Feng, Zhao, Zhu, Yan & Han (2026). Multi-agent debate with memory masking. ICLR.",
+ "Tian, Mitchell, Zhou et al. (2023). Just ask for calibration. EMNLP.",
+ "Wang, Wei, Schuurmans et al. (2023). Self-consistency improves chain of thought reasoning. ICLR.",
+ "Wang, Ma, Zhang et al. (2024). MMLU-Pro: a more robust multi-task language understanding benchmark. NeurIPS.",
+ "Wei, Wang, Schuurmans et al. (2022). Chain-of-thought prompting elicits reasoning in LLMs. NeurIPS.",
+ "Yang et al., Qwen Team (2024). Qwen2.5 technical report. arXiv:2412.15115.",
+ "Zhang, Zheng, Wu et al. (2025). The lessons of developing process reward models in mathematical reasoning. arXiv:2501.07301."
+];
+for (let pg = 0; pg < 2; pg++) {
+  const s = content(`References (${pg + 1} of 2)`, "Part 7 · Wrap-up",
+    "Full references, also listed at the end of the report. AIME problems are from the Mathematical Association of America.");
+  const part = REFS.slice(pg * 17, pg * 17 + 17);
+  [part.slice(0, 9), part.slice(9)].forEach((col, c) => {
+    s.addText(col.map((t, i) => ({ text: t, options: { breakLine: i < col.length - 1 } })),
+      { x: 0.6 + c * 6.2, y: 1.65, w: 5.95, h: 5.1, fontSize: 12, color: HX.ink, margin: 0, valign: "top", paraSpaceAfter: 7,
+        isTextBox: true, objectName: "reference list" });
+  });
 }
 {
   const s = pres.addSlide({ masterName: "TITLE", sectionTitle });

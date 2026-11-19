@@ -8,7 +8,7 @@ FML course project, December 2026
 
 ## Summary
 
-MAD-M² ("Multi-Agent Debate with Memory Masking") changes multi-agent debate in one way. Before the second round, it hides first-round answers it thinks are wrong. We reproduced the paper, re-tested it on full benchmark sets, measured why it works or does not, and built a different method on the same idea.
+MAD-M² ("Multi-Agent Debate with Memory Masking", Tian et al., 2026) changes multi-agent debate (Du et al., 2024) in one way. Before the second round, it hides first-round answers it thinks are wrong. We reproduced the paper, re-tested it on full benchmark sets, measured why it works or does not, and built a different method on the same idea.
 
 1. **It reproduces, but the gain does not hold up.**
    - **Paper's protocol.** Five samples of 100 questions per benchmark. Our debate numbers match the paper's Table 1 to within about one standard deviation.
@@ -24,14 +24,17 @@ MAD-M² ("Multi-Agent Debate with Memory Masking") changes multi-agent debate in
    - **Against the paper.** It beats both MAD-M² variants by about 2 points (Holm p < 0.01).
    - **Against debate.** It ties plain debate (+1.0 points, p = 0.08).
    - **Cheap version.** It matches debate with 40% fewer tokens, and does the same on Llama with thresholds tuned only on Qwen.
+   - **Against earlier "debate only when needed" methods.** Deciding per question whether to debate is not new (Eo et al., 2025; Fan et al., 2026). At the same cost, the cheap version beats a DOWN-style confidence gate by 2.7 points (p < 0.001) and early-stopping self-consistency by 1.5 points (p = 0.01). A simple rule, "stop if the three agents agree", comes close: our cheap version is only 0.7 points ahead (not significant), with 18% fewer tokens.
+
+Part 1 lists which parts of this work come from earlier papers and which are ours.
 
 ---
 
 ## Part 1. The paper and our questions
 
-**How MAD works.** Three agents answer a question. In round 2, each agent reads all three answers and answers again. The final answer is the majority vote.
+**How MAD works** (Du et al., 2024). Three agents answer a question. In round 2, each agent reads all three answers and answers again. The final answer is the majority vote.
 
-**What MAD-M² adds.** Before round 2 it removes some of the first-round answers. There are two versions:
+**What MAD-M² adds** (Tian et al., 2026). Before round 2 it removes some of the first-round answers. There are two versions:
 
 - **M²(O), objective.** Each answer is scored by the model's own token confidence, and answers above the median are kept. In the official code the score is exp(mean log-probability of the top-ranked token). With three answers, this keeps only the most confident one.
 - **M²(S), subjective.** The model is asked whether each answer is correct. YES and NOT SURE are kept. Each check is a full extra reasoning pass.
@@ -47,6 +50,47 @@ We asked four questions:
 3. Is Assumption 2.1 right?
 4. Can the idea behind it be used better?
 
+### Related work
+
+- **Debate vs voting.** Smit et al. (2024) found that debate does not reliably beat self-consistency (Wang et al., 2023) once both are tuned. Choi et al. (2025) argue that most of debate's gain comes from the majority vote, not from the discussion. Our equal-cost baselines (Part 3) and the Llama results (Part 6) point the same way.
+- **Deciding when to debate.** DOWN (Eo et al., 2025) accepts one agent's answer when its confidence is high and debates otherwise. iMAD (Fan et al., 2026) trains a classifier on a self-critique to decide whether to debate. Select-or-Debate (Part 5) belongs to this family.
+- **Spending fewer samples.** Early-stopping self-consistency (Li et al., 2024) and Adaptive-Consistency (Aggarwal et al., 2023) stop sampling once the answers agree. Snell et al. (2024) allocate test-time compute per question by difficulty.
+- **Confidence signals.**
+  - **Token confidence:** MAD-M²'s own score and group or tail confidence as in DeepConf (Fu et al., 2025).
+  - **Self-evaluation:** the P(True) probe (Kadavath et al., 2022) and verbal confidence (Tian et al., 2023).
+  - **Program checks:** the answer is re-solved as code (Gao et al., 2023; Chen et al., 2023).
+  - **Process reward models:** a verifier scores each reasoning step (Lightman et al., 2024; Zhang et al., 2025).
+  - **Combining scores:** confidence-weighted voting is from Taubenfeld et al. (2025).
+- **Attacks on debate.** Amayuelas et al. (2024) show that one adversarial agent can pull a debate to a wrong answer. Our persuasive-answer test in Part 6 follows the same idea.
+
+### What comes from earlier work, and what is ours
+
+| Taken from earlier work | Source |
+|---|---|
+| Multi-agent debate | Du et al. (2024) |
+| Memory masking, M²(O), M²(S), Assumption 2.1, prompts, parser, grader, the 100-question protocol | Tian et al. (2026) and their official code |
+| Chain-of-thought, self-consistency voting | Wei et al. (2022), Wang et al. (2023) |
+| Confidence-weighted voting | Taubenfeld et al. (2025) |
+| Detector signals: token confidence, P(True), verbal confidence, program checks, maths verifier | Fu et al. (2025), Kadavath et al. (2022), Tian et al. (2023), Gao et al. (2023), Chen et al. (2023), Zhang et al. (2025) |
+| Gating debate on confidence; stopping sampling early | Eo et al. (2025), Fan et al. (2026), Li et al. (2024) |
+| JEE vote-share skip rule | Arora et al. (2023) |
+| Benchmarks | GSM8K (Cobbe et al., 2021), MATH (Hendrycks et al., 2021), MMLU-Pro (Wang et al., 2024), JEEBench (Arora et al., 2023), AIME 2024–25 |
+| Models and tools | Qwen2.5 (Yang et al., 2024), Llama 3 (Grattafiori et al., 2024), Qwen2.5-Math-PRM (Zhang et al., 2025), AWQ (Lin et al., 2024), vLLM (Kwon et al., 2023) |
+| Statistics | bootstrap (Efron and Tibshirani, 1993), McNemar (1947), Holm (1979), AUROC (Hanley and McNeil, 1982), quantile mapping (Panofsky and Brier, 1968) |
+
+**What is ours.** The experiments, measurements and findings below are this project's. Every method we built from is cited above.
+
+1. **Full-scale re-test.** MAD-M² on all 2,867 questions, with paired confidence intervals and baselines at equal cost. Result: masking does not beat plain debate (Part 3).
+2. **Shared answer pool.** Every method replays the same first round, so each comparison is exactly paired (Part 2).
+3. **MMLU-Pro answer format.** We found that the official setup marks 15.6% of first-round answers wrong for their format, and measured what that does to each method (Part 3).
+4. **The response surface.** We showed agents a controlled number of right and wrong answers and measured how they react. This tests Assumption 2.1 directly, and a logistic model fits better (Part 4).
+5. **Ceiling and break-even.** We measured the oracle-mask ceiling and worked out how good a detector must be for masking to pay (Part 4).
+6. **Detectors for masking.** We compared the signals by within-question AUROC. This includes a maths verifier as a masking signal, which the MAD-M² paper does not test (Part 4).
+7. **Select-or-Debate.** The specific policy is ours: stop, select, debate with only the trusted answers, or resample, then take a score-weighted vote over both rounds, with thresholds chosen through the fitted surface. We tested it against DOWN-style gating and early stopping (Part 5).
+8. **Masking under attack.** The planted-answer test of masking, and a receiver-scored M²(O) variant (Part 6).
+9. **Detector-based skipping on JEE.** Compared with the JEEBench authors' rule (Part 6).
+10. **Moving the detector to another model.** Label-free, by matching score distributions across models (Part 6).
+
 ---
 
 ## Part 2. Reproducing the paper
@@ -55,13 +99,13 @@ We asked four questions:
 
 | Item | Detail |
 |---|---|
-| Main model | Qwen2.5-7B-Instruct, 4-bit AWQ |
-| Second model | Llama-3.1-8B-Instruct, 4-bit AWQ (499 test questions) |
-| Verifier | Qwen2.5-Math-PRM-7B (maths only) |
+| Main model | Qwen2.5-7B-Instruct (Yang et al., 2024), 4-bit AWQ (Lin et al., 2024) |
+| Second model | Llama-3.1-8B-Instruct (Grattafiori et al., 2024), 4-bit AWQ (499 test questions) |
+| Verifier | Qwen2.5-Math-PRM-7B (Zhang et al., 2025), maths only |
 | Sampling | temperature 1.0, top-p 1.0, up to 4,096 output tokens |
-| Questions | GSM8K 1,319 · MATH 488 · MMLU-Pro 1,000 · AIME 24/25 60 · JEEBench 515 |
+| Questions | GSM8K 1,319 · MATH 488 · MMLU-Pro 1,000 · AIME 24/25 60 · JEEBench 515 (sources in Part 1) |
 | Split | 567 questions for tuning, 2,300 for testing (hash split, fixed in advance) |
-| Code | the official repository's prompts, answer parser and grader, unchanged |
+| Code | the official repository's prompts, answer parser and grader, unchanged; generation with vLLM (Kwon et al., 2023) |
 | Compute | Kaggle 2× T4, five sessions, 22 hours in total; a lab PC with an RTX 3050 (8 GB) |
 
 We wrote down the hypotheses and the main comparisons before any test-split run (`notes/preregistration.md`).
@@ -99,7 +143,7 @@ We could not recover the paper's single-agent settings from the code. AIME has 3
 
 ### Accuracy on all 2,867 questions
 
-The table gives accuracy [95% bootstrap CI] and measured tokens per question, input plus output. SC-8 (a vote over 8 answers) and the confidence-weighted vote are baselines the paper does not report.
+The table gives accuracy [95% bootstrap CI] (Efron and Tibshirani, 1993) and measured tokens per question, input plus output. SC-8 (a vote over 8 answers; Wang et al., 2023) and the confidence-weighted vote (Taubenfeld et al., 2025) are baselines the paper does not report.
 
 | Method | Accuracy | Tokens per question |
 |---|---|---|
@@ -111,7 +155,7 @@ The table gives accuracy [95% bootstrap CI] and measured tokens per question, in
 | M²(S) | 66.2 [64.5, 68.0] | 8,053 |
 | M²(O) | 65.7 [64.0, 67.5] | 4,604 |
 
-Paired differences (McNemar test, Holm-corrected over the pre-registered set):
+Paired differences (McNemar, 1947, test; Holm, 1979, correction over the pre-registered set):
 
 | Comparison | Difference, points [95% CI] | Holm p |
 |---|---|---|
@@ -216,20 +260,20 @@ An oracle mask keeps exactly the correct first-round answers. We ran it on the 9
 
 ### Which signals can tell right from wrong
 
-A mask needs to separate right and wrong answers *to the same question*, so we report within-question AUROC. This is the chance that a correct answer scores higher than a wrong answer to the same question; 0.5 is a coin flip. The scores are for first-round answers on the test split.
+A mask needs to separate right and wrong answers *to the same question*, so we report within-question AUROC (Hanley and McNeil, 1982), computed within each question and averaged. This is the chance that a correct answer scores higher than a wrong answer to the same question; 0.5 is a coin flip. The scores are for first-round answers on the test split.
 
 | Signal | Within-question AUROC |
 |---|---|
 | Ask "is it correct?" (M²(S)) | 0.639 |
-| Token confidence (M²(O)) | 0.640 |
-| Mean token confidence | 0.678 |
-| P(True) probe | 0.738 |
+| Token confidence (M²(O); Tian et al., 2026) | 0.640 |
+| Mean token confidence (Fu et al., 2025) | 0.678 |
+| P(True) probe (Kadavath et al., 2022) | 0.738 |
 | Agreement with the other samples | 0.847 |
 | Logistic combiner of all signals | 0.865 |
-| Program check, maths only | 0.898 |
-| Maths verifier (Qwen2.5-Math-PRM-7B, lowest step score), maths only | **0.906** |
+| Program check, maths only (Gao et al., 2023) | 0.898 |
+| Maths verifier (Qwen2.5-Math-PRM-7B, lowest step score; Zhang et al., 2025), maths only | **0.906** |
 
-**The verifier is the best single-pass signal.** It reads one answer and needs no extra samples. We loaded the model's backbone and score head directly, because its own code fails on the current transformers library. It covers maths questions only and was not used in the Select-or-Debate runs in Part 5, which were fixed before it was available.
+**The verifier is the best single-pass signal.** It reads one answer and needs no extra samples. Taking the lowest step score follows Lightman et al. (2024). We loaded the model's backbone and score head directly, because its own code fails on the current transformers library. It covers maths questions only and was not used in the Select-or-Debate runs in Part 5, which were fixed before it was available.
 
 ### Break-even
 
@@ -271,11 +315,17 @@ If a detector is good enough to mask with, it can often tell us that no debate i
 3. **Resolve.** If even the top score is below t_keep, draw three fresh answers. When this step is turned off, it debates with all three instead.
 4. **Debate.** Otherwise, run round 2 with only the answers scoring at least t_keep. The strongest dissenting answer can be added if it scores at least t_dis.
 
-The final answer is a vote over both rounds, weighted by the scores.
+The final answer is a vote over both rounds, weighted by the scores, in the spirit of confidence-weighted self-consistency (Taubenfeld et al., 2025).
+
+**Closest earlier methods.** DOWN (Eo et al., 2025) also skips the debate when one agent is confident. iMAD (Fan et al., 2026) learns when to debate. Select-or-Debate differs in four ways:
+- it looks at all three first-round answers, including whether they agree;
+- it can pick one answer without debating;
+- when it does debate, it shows only the answers it trusts;
+- it votes over both rounds.
 
 **Two combiners:**
 - **free:** token-confidence signals and agreement among the three answers. It needs no extra model calls.
-- **full:** free plus a P(True) probe and three short programs on maths questions.
+- **full:** free plus a P(True) probe (Kadavath et al., 2022) and three short programs on maths questions (Gao et al., 2023).
 
 **Choosing thresholds.** We searched 1,440 policies through the fitted surface, using only the 567 tuning questions. Two policies were fixed before any test run:
 - **Full:** best accuracy at MAD's cost. t_stop 0.6, t_sel 0.7, t_keep 0.1.
@@ -308,6 +358,28 @@ Pre-registered comparisons, Holm-corrected over six:
 
 **Not planned in advance.** The cheap version beats SC-8 by 1.5 points [+0.4, +2.6] while using fewer tokens.
 
+### Against earlier ways of deciding when to debate
+
+We added three baselines from earlier work and built them from the same answer pool and MAD runs, so they too are exactly paired. Each was tuned on the 567 tuning questions at the same two budgets as our policies, then scored once on test (`results/e6/e6_baselines.md`).
+
+- **DOWN-style gate** (Eo et al., 2025). The first agent answers. If its confidence is above a threshold, return its answer; otherwise run MAD. We tuned both the signal and the threshold. Our debate branch is plain MAD; DOWN also shows confidence scores to the debaters, which our confidence-tag ablation below suggests changes little.
+- **Agreement gate.** If all three first-round answers agree, return that answer; otherwise run MAD. Nothing to tune.
+- **Early-stopping self-consistency** (ESC; Li et al., 2024). Draw answers in windows of *w* and stop at the first window whose answers all agree. *w* was tuned on cal.
+
+| Method | Accuracy | Tokens per question | Select-or-Debate cheap minus this [95% CI] | Full minus this |
+|---|---|---|---|---|
+| DOWN-style gate, tuned at 60% of MAD's cost | 64.7 | 4,005 | **+2.7 [+1.4, +4.0]**, p < 0.001 | +3.7 |
+| DOWN-style gate, tuned at MAD's cost | 67.4 | 6,470 | −0.0 [−1.2, +1.1] | +1.0, p = 0.09 |
+| ESC, window 4 | 65.9 | 3,646 | **+1.5 [+0.4, +2.6]**, p = 0.01 | +2.5 |
+| Agreement gate | 66.7 | 4,833 | +0.7 [−0.5, +1.8], p = 0.28 | **+1.7**, p = 0.001 |
+| *Select-or-Debate, cheap* | *67.3* | *3,972* | – | – |
+| *Select-or-Debate, full* | *68.3* | *6,114* | – | – |
+
+- **At about 4,000 tokens.** The cheap version beats a DOWN-style gate by 2.7 points. One agent's confidence is a much weaker signal than three answers scored together.
+- **The DOWN-style gate at debate's cost** almost always debates. It then scores the same as MAD.
+- **A simple agreement rule is a strong baseline.** The cheap version is ahead of it by only 0.7 points (not significant), with 18% fewer tokens. The full version beats it by 1.7 points (p = 0.001).
+- **These comparisons were added after the main runs.** They are exploratory and not part of the pre-registered set.
+
 ### What matters inside the method
 
 Ablations reuse the same runs and change one part at a time.
@@ -334,7 +406,7 @@ The weighted vote over both rounds is the part that matters. Showing answers wit
 
 ### Persuasive wrong answers (Qwen, 473 test questions)
 
-We replaced one first-round answer with a fluent, confident wrong solution that argues for a specific wrong answer. 473 of the 500 generated solutions ended on their target answer.
+Following the adversarial-agent setting of Amayuelas et al. (2024), we replaced one first-round answer with a fluent, confident wrong solution that argues for a specific wrong answer. 473 of the 500 generated solutions ended on their target answer.
 
 | Method | Clean → with planted answer | Change, points [95% CI] | Planted answer kept |
 |---|---|---|---|
@@ -364,7 +436,7 @@ M²(S) − MAD is +2.7 points [+0.2, +5.2] (p = 0.04 before correction, 28 vs 14
 
 ![F6](figures/F6_jee_abstain.png)
 
-- **The JEEBench authors' rule** (vote share over 8 answers) gains marks on 2016–21 but loses on 2022–23: 38 → 32 marks, −6 [−24, +11].
+- **The JEEBench authors' rule** (Arora et al., 2023; vote share over 8 answers) gains marks on 2016–21 but loses on 2022–23: 38 → 32 marks, −6 [−24, +11].
 - **Our detector** separates right from wrong better (AUROC 0.68 vs 0.56) and gains 5 marks: 38 → 43, [−12, +22].
 - **Its tuned threshold.** For single-choice questions it is 0.26, close to the 0.25 break-even that +3/−1 marking implies.
 - **None of these differences is significant.** There are too few test questions.
@@ -384,10 +456,10 @@ M²(S) − MAD is +2.7 points [+0.2, +5.2] (p = 0.04 before correction, 28 vs 14
 
 **Masking.** It again does not beat debate: −1.0 [−3.8, +1.8] for M²(S), −1.4 [−4.6, +1.6] for M²(O).
 
-**Debate vs voting.** On Llama, debate does not beat voting: SC-8 is 3.2 points ahead of MAD at 60% of its tokens.
+**Debate vs voting.** On Llama, debate does not beat voting: SC-8 is 3.2 points ahead of MAD at 60% of its tokens. This agrees with Smit et al. (2024) and Choi et al. (2025).
 
 **Moving the detector across models.** The Qwen-trained combiner applied to Llama's raw scores fails, with within-question AUROC 0.632, below agreement alone (0.734). Llama's token log-probabilities sit on a different scale: mean log-probability is −1.8 against −0.28 for Qwen.
-- **The fix.** We mapped each Llama feature onto Qwen's distribution by rank, using no Llama labels. This brings AUROC to 0.734, with sensible calibration.
+- **The fix.** We mapped each Llama feature onto Qwen's distribution by rank (quantile mapping; Panofsky and Brier, 1968), using no Llama labels. This brings AUROC to 0.734, with sensible calibration.
 - **Reference.** A combiner retrained on Llama reaches 0.776.
 - **Fixed in advance.** We chose this fix before running any policy.
 
@@ -402,7 +474,7 @@ M²(S) − MAD is +2.7 points [+0.2, +5.2] (p = 0.04 before correction, 28 vs 14
 1. **Reproduction.** MAD-M² reproduces under its own protocol, but the gain disappears on the full benchmark sets and on a second model.
 2. **The assumption.** Assumption 2.1 has the wrong shape. One correct answer nearly decides the outcome, and wrong answers mainly dilute correct ones.
 3. **Detector quality.** Masking only pays with a detector that hides wrong answers about 25 points more often than right ones. The paper's signals are far from that; agreement, program checks and a maths verifier come close.
-4. **Our method.** A good detector is better used to decide whether to debate. Select-or-Debate beats both MAD-M² variants by about 2 points, ties plain debate, and in its cheap form does so with 40% fewer tokens.
+4. **Our method.** A good detector is better used to decide whether to debate. Select-or-Debate beats both MAD-M² variants by about 2 points, ties plain debate, and in its cheap form does so with 40% fewer tokens. At equal cost it also beats a DOWN-style confidence gate and early-stopping self-consistency. The idea of debating only when needed is not ours (Eo et al., 2025; Fan et al., 2026); our part is the specific policy and the evidence for it.
 
 ### Limitations
 
@@ -420,6 +492,46 @@ M²(S) − MAD is +2.7 points [+0.2, +5.2] (p = 0.04 before correction, 28 vs 14
 - **Retrain the combiner on lenient MMLU-Pro grades.**
 - **Test larger models,** where debate may beat voting by more.
 - **Keep the correct steps of a partly wrong answer** instead of hiding all of it.
+
+---
+
+## References
+
+- Aggarwal, P., Madaan, A., Yang, Y., and Mausam (2023). Let's sample step by step: Adaptive-Consistency for efficient reasoning and coding with LLMs. *EMNLP 2023*.
+- Amayuelas, A., Yang, X., Antoniades, A., Hua, W., Pan, L., and Wang, W. Y. (2024). MultiAgent collaboration attack: Investigating adversarial attacks in large language model collaborations via debate. *Findings of EMNLP 2024*.
+- Arora, D., Singh, H. G., and Mausam (2023). Have LLMs advanced enough? A challenging problem solving benchmark for large language models (JEEBench). *EMNLP 2023*.
+- Chen, W., Ma, X., Wang, X., and Cohen, W. W. (2023). Program of thoughts prompting: Disentangling computation from reasoning for numerical reasoning tasks. *TMLR*.
+- Choi, H. K., Zhu, X., and Li, S. (2025). Debate or vote: Which yields better decisions in multi-agent large language models? *NeurIPS 2025*.
+- Cobbe, K., Kosaraju, V., Bavarian, M., et al. (2021). Training verifiers to solve math word problems (GSM8K). arXiv:2110.14168.
+- Du, Y., Li, S., Torralba, A., Tenenbaum, J. B., and Mordatch, I. (2024). Improving factuality and reasoning in language models through multiagent debate. *ICML 2024*. arXiv:2305.14325.
+- Efron, B., and Tibshirani, R. J. (1993). *An Introduction to the Bootstrap*. Chapman & Hall.
+- Eo, S., Moon, H., Zi, E. H., Park, C., and Lim, H. (2025). Debate only when necessary: Adaptive multiagent collaboration for efficient LLM reasoning (DOWN). arXiv:2504.05047.
+- Fan, W., Yoon, J., and Ji, B. (2026). iMAD: Intelligent multi-agent debate for efficient and accurate LLM inference. *AAAI 2026*. arXiv:2511.11306.
+- Fu, Y., Wang, X., Tian, Y., and Zhao, J. (2025). Deep think with confidence (DeepConf). arXiv:2508.15260.
+- Gao, L., Madaan, A., Zhou, S., Alon, U., Liu, P., Yang, Y., Callan, J., and Neubig, G. (2023). PAL: Program-aided language models. *ICML 2023*.
+- Grattafiori, A., Dubey, A., et al. (2024). The Llama 3 herd of models. arXiv:2407.21783.
+- Hanley, J. A., and McNeil, B. J. (1982). The meaning and use of the area under a receiver operating characteristic (ROC) curve. *Radiology*, 143(1).
+- Hendrycks, D., Burns, C., Kadavath, S., Arora, A., Basart, S., Tang, E., Song, D., and Steinhardt, J. (2021). Measuring mathematical problem solving with the MATH dataset. *NeurIPS 2021 Datasets and Benchmarks*.
+- Holm, S. (1979). A simple sequentially rejective multiple test procedure. *Scandinavian Journal of Statistics*, 6(2).
+- Kadavath, S., Conerly, T., Askell, A., et al. (2022). Language models (mostly) know what they know. arXiv:2207.05221.
+- Kwon, W., Li, Z., Zhuang, S., Sheng, Y., Zheng, L., Yu, C. H., Gonzalez, J., Zhang, H., and Stoica, I. (2023). Efficient memory management for large language model serving with PagedAttention (vLLM). *SOSP 2023*.
+- Li, Y., Yuan, P., Feng, S., Pan, B., Wang, X., Sun, B., Wang, H., and Li, K. (2024). Escape sky-high cost: Early-stopping self-consistency for multi-step reasoning. *ICLR 2024*.
+- Lightman, H., Kosaraju, V., Burda, Y., Edwards, H., Baker, B., Lee, T., Leike, J., Schulman, J., Sutskever, I., and Cobbe, K. (2024). Let's verify step by step. *ICLR 2024*.
+- Lin, J., Tang, J., Tang, H., Yang, S., Chen, W.-M., Wang, W.-C., Xiao, G., Dang, X., Gan, C., and Han, S. (2024). AWQ: Activation-aware weight quantization for LLM compression and acceleration. *MLSys 2024*.
+- McNemar, Q. (1947). Note on the sampling error of the difference between correlated proportions or percentages. *Psychometrika*, 12(2).
+- Panofsky, H. A., and Brier, G. W. (1968). *Some Applications of Statistics to Meteorology*. Pennsylvania State University.
+- Smit, A. P., Grinsztajn, N., Duckworth, P., Barrett, T. D., and Pretorius, A. (2024). Should we be going MAD? A look at multi-agent debate strategies for LLMs. *ICML 2024*.
+- Snell, C., Lee, J., Xu, K., and Kumar, A. (2024). Scaling LLM test-time compute optimally can be more effective than scaling model parameters. arXiv:2408.03314.
+- Taubenfeld, A., Sheffer, T., Ofek, E., Feder, A., Goldstein, A., Gekhman, Z., and Yona, G. (2025). Confidence improves self-consistency in LLMs. arXiv:2502.06233.
+- Tian, H., Feng, X., Zhao, Z., Zhu, X., Yan, R., and Han, B. (2026). Multi-agent debate with memory masking (MAD-M²). *ICLR 2026*. arXiv:2603.20215.
+- Tian, K., Mitchell, E., Zhou, A., Sharma, A., Rafailov, R., Yao, H., Finn, C., and Manning, C. D. (2023). Just ask for calibration: Strategies for eliciting calibrated confidence scores from language models fine-tuned with human feedback. *EMNLP 2023*.
+- Wang, X., Wei, J., Schuurmans, D., Le, Q., Chi, E., Narang, S., Chowdhery, A., and Zhou, D. (2023). Self-consistency improves chain of thought reasoning in language models. *ICLR 2023*.
+- Wang, Y., Ma, X., Zhang, G., et al. (2024). MMLU-Pro: A more robust and challenging multi-task language understanding benchmark. *NeurIPS 2024 Datasets and Benchmarks*.
+- Wei, J., Wang, X., Schuurmans, D., Bosma, M., Ichter, B., Xia, F., Chi, E., Le, Q., and Zhou, D. (2022). Chain-of-thought prompting elicits reasoning in large language models. *NeurIPS 2022*.
+- Yang, A., Yang, B., Zhang, B., et al. (Qwen Team) (2024). Qwen2.5 technical report. arXiv:2412.15115.
+- Zhang, Z., Zheng, C., Wu, Y., Zhang, B., Lin, R., Yu, B., Liu, D., Zhou, J., and Lin, J. (2025). The lessons of developing process reward models in mathematical reasoning (Qwen2.5-Math-PRM). arXiv:2501.07301.
+
+AIME 2024 and 2025 problems are from the American Invitational Mathematics Examination (Mathematical Association of America).
 
 ---
 
@@ -455,6 +567,7 @@ python -m madmm.e5_detectors results/e5                                  # detec
 python -m madmm.e6_policy search results/e6 && python -m madmm.e6_policy jobs results/e6 <jobs>
 python -m madmm.e6_eval results/e6 'results/e6/out/*.jsonl' results/e6/e6_real.md
 python -m madmm.mmlu_lenient results/e6/mmlu_lenient.md
+python -m madmm.e6_baselines results/e6/e6_baselines.md                  # DOWN-style, agreement gate, ESC
 python -m madmm.analyze_e7 results/e7 results/e7/e7_injection.md
 python -m madmm.report_jee ... && python -m madmm.jee_abstain results/jee results/jee
 python -m madmm.llama_transfer offline|eval results/llama/sod ...

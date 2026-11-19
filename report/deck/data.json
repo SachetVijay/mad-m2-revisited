@@ -698,6 +698,88 @@
    ]
   }
  },
+ "baselines": {
+  "Agreement gate (stop if 3 agree, else MAD)": {
+   "acc": 66.7,
+   "tok": 4833.0,
+   "full_minus": 1.7,
+   "full_ci": [
+    0.7,
+    2.7
+   ],
+   "full_p": 0.0013,
+   "cheap_minus": 0.7,
+   "cheap_ci": [
+    -0.5,
+    1.8
+   ],
+   "cheap_p": 0.28
+  },
+  "DOWN-style gate (mean_conf >= 12.1), tuned for <= MAD cost": {
+   "acc": 67.4,
+   "tok": 6470.0,
+   "full_minus": 1.0,
+   "full_ci": [
+    -0.1,
+    2.0
+   ],
+   "full_p": 0.086,
+   "cheap_minus": -0.0,
+   "cheap_ci": [
+    -1.2,
+    1.1
+   ],
+   "cheap_p": 1.0
+  },
+  "DOWN-style gate (ptrue >= 0.999), tuned for <= 60% of MAD cost": {
+   "acc": 64.7,
+   "tok": 4005.0,
+   "full_minus": 3.7,
+   "full_ci": [
+    2.5,
+    4.8
+   ],
+   "full_p": 7.4e-10,
+   "cheap_minus": 2.7,
+   "cheap_ci": [
+    1.4,
+    4.0
+   ],
+   "cheap_p": 6.2e-05
+  },
+  "ESC, window 4, tuned for <= MAD cost": {
+   "acc": 65.9,
+   "tok": 3646.0,
+   "full_minus": 2.5,
+   "full_ci": [
+    1.3,
+    3.7
+   ],
+   "full_p": 0.00012,
+   "cheap_minus": 1.5,
+   "cheap_ci": [
+    0.4,
+    2.6
+   ],
+   "cheap_p": 0.013
+  },
+  "ESC, window 4, tuned for <= 60% of MAD cost": {
+   "acc": 65.9,
+   "tok": 3646.0,
+   "full_minus": 2.5,
+   "full_ci": [
+    1.3,
+    3.7
+   ],
+   "full_p": 0.00012,
+   "cheap_minus": 1.5,
+   "cheap_ci": [
+    0.4,
+    2.6
+   ],
+   "cheap_p": 0.013
+  }
+ },
  "inject": {
   "MAD": {
    "clean": 60.9,
