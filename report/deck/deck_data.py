@@ -113,6 +113,13 @@ for r in Bt[1:]:
 d["v2"] = json.load(open(R / "e6v2/v2_real.json"))
 d["v2_auroc"] = {r[0]: {"all": num(r[1]), "maths": num(r[2])} for r in tables(R / "e6v2/search.md")[0][1:]}
 
+# --- v3 pre-registered fresh-question test
+T = tables(R / "fresh/fresh_results.md")
+d["fresh"] = {}
+for name, tab in zip(("all", "math", "mmlu"), T[:3]):
+    d["fresh"][name] = {r[0]: {"acc": num(r[1]), "tok": num(r[2]), "diff": num(r[3]) if r[3] != "–" else 0.0, "ci": ci(r[3])} for r in tab[1:]}
+d["fresh_tests"] = {r[0]: {"diff": num(r[1]), "ci": ci(r[1]), "p": num(r[2]), "holm": num(r[3])} for tab in T[3:5] for r in tab[1:]}
+
 # --- E7 injection
 I = rows(tables(R / "e7/e7_injection.md")[0])
 d["inject"] = {m: {"clean": num(v[1]), "inj": num(v[2]), "diff": num(v[3]), "kept": num(v[5])} for m, v in I.items()}

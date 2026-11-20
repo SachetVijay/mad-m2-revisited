@@ -77,6 +77,7 @@ const SRC = {
   "Select-or-Debate: decide per question whether to debate": "Related: DOWN (Eo et al., 2025), iMAD (Fan et al., 2026) · weighted vote: Taubenfeld et al. (2025)",
   "Against earlier ways of deciding when to debate": "DOWN: Eo et al. (2025) · iMAD: Fan et al. (2026) · ESC: Li et al. (2024)",
   "Version 2: the verifier pays on maths, not on MMLU-Pro": "Verifier: Qwen2.5-Math-PRM-7B (Zhang et al., 2025) · lenient grading: Part 3",
+  "Pre-registered test on 1,000 fresh questions": "Frozen before generation: notes/preregistration_v3.md (commits 1976cd5, e43830a)",
   "A persuasive wrong answer costs debate 18 points": "Adversarial-agent setting: Amayuelas et al. (2024)",
   "JEE exam with negative marking: when to skip a question": "JEEBench and the vote-share rule: Arora et al. (2023)",
   "On Llama-3.1-8B, masking again does not beat debate": "Llama 3: Grattafiori et al. (2024) · quantile mapping: Panofsky & Brier (1968) · debate vs vote: Choi et al. (2025)",
@@ -718,6 +719,39 @@ section(5, "Select-or-Debate", "If a detector is good enough to mask with, it is
     "Next: thresholds per question type.", 8.8, 4.95, 3.7, 1.6, { fontSize: 14 });
 }
 
+{
+  const s = content("Pre-registered test on 1,000 fresh questions", "Part 5 · Our method",
+    "The old test split had been used too often, so we froze a version 3 policy, with separate thresholds for maths and " +
+    "MMLU-Pro tuned on the tuning split only, wrote down the tests, and then ran 600 MATH and 400 MMLU-Pro questions this " +
+    "project had never touched. The main test failed: overall it is 0.7 points above debate, not significant. But the " +
+    "pattern from version 2 held on new data. On MATH, a vote beats debate and skipping debate gains 2.2 points. On MMLU-Pro, " +
+    "debate beats voting by almost 5 points. The rule 'skip on confident maths answers, always debate on MMLU-Pro' beats " +
+    "debate by 1.3 points, significant after correction.");
+  const F = D.fresh, FT = D.fresh_tests;
+  const labels = ["MATH (600)", "MMLU-Pro (400)", "All (1,000)"];
+  s.addChart(pres.charts.BAR, [
+    { name: "Vote of 8", labels, values: [F.math["SC-8"].diff, F.mmlu["SC-8"].diff, F.all["SC-8"].diff] },
+    { name: "Ours v3 (pre-registered)", labels, values: [F.math["SoD3-acc"].diff, F.mmlu["SoD3-acc"].diff, F.all["SoD3-acc"].diff] },
+  ], Object.assign({}, AX, { x: 0.6, y: 1.6, w: 6.9, h: 5.0, barDir: "col", barGrouping: "clustered", chartColors: [HX.amber, HX.teal],
+    showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: "+0.0;−0.0", showLegend: true, legendPos: "b",
+    valAxisMinVal: -6, valAxisMaxVal: 4, valAxisMajorUnit: 2, showValAxisTitle: true, valAxisTitle: "points vs plain debate, fresh questions",
+    catAxisLabelPos: "low", valAxisLineShow: false, catAxisLineShow: false, barGapWidthPct: 70,
+    objectName: "fresh results by question type", altText: "Fresh-question accuracy difference from debate" }));
+  const hdr = t => ({ text: t, options: { bold: true, color: HX.white, fill: { color: HX.ink }, align: "center" } });
+  const rows = [[hdr("Planned test"), hdr("Points"), hdr("Result")]];
+  const ok = (t, good) => ({ text: t, options: { align: "center", bold: true, color: good ? HX.teal : HX.coral } });
+  const pr = F.all["SoD3-acc"];
+  rows.push([{ text: "Main: ours − debate, all" }, { text: fmt1(pr.diff), options: { align: "center" } }, ok("not shown", false)]);
+  for (const [kk, n] of [["SoD3-acc − MAD, MATH", "Ours − debate, MATH"], ["A1: SoD3 maths + MAD on MMLU-Pro − MAD, all", "Skip on maths only − debate"],
+    ["A2: MAD − SC-8, MMLU-Pro", "Debate − vote, MMLU-Pro"], ["A3: MAD − SC-8, MATH", "Debate − vote, MATH"]])
+    rows.push([{ text: n }, { text: fmt1(FT[kk].diff), options: { align: "center" } }, ok("confirmed", true)]);
+  s.addTable(rows, { x: 7.85, y: 1.75, w: 4.85, colW: [2.75, 0.9, 1.2], rowH: 0.5, fontSize: 13, color: HX.ink,
+    border: { type: "solid", pt: 0.75, color: HX.grid }, valign: "middle", objectName: "pre-registered tests" });
+  card(s, 7.85, 5.0, 4.85, 1.6, { fill: HX.tealLight, line: HX.tealLight, name: "callout" });
+  text(s, "Debate pays on MMLU-Pro, not on maths. That held on questions we had never used.",
+    8.1, 5.15, 4.4, 1.35, { fontSize: 15, bold: true, color: HX.teal, valign: "middle" });
+}
+
 // ================================================================= part 6
 section(6, "Stress tests", "Persuasive wrong answers, exam-style negative marking, and a second model family",
   "Part six: three tests the paper did not run.");
@@ -809,7 +843,7 @@ section(7, "Wrap-up", "What we found, what limits it, and what we would do next"
   const F = [["Reproduces, but does not hold up", `Matches Table 1 on 100-question samples. On 2,867 questions, M²(S) ${fmt1(D.paired_full["MAD-M2(S) vs MAD"].diff)} and M²(O) ${fmt1(D.paired_full["MAD-M2(O) vs MAD"].diff)} points vs debate. Same on Llama.`],
     ["The assumption has the wrong shape", "One right answer takes an agent from 51% to 98%. Wrong answers mainly dilute right ones. A logistic surface fits better than e^(−αe)."],
     ["Masking needs a much better detector", "A mask must hide wrong answers 25 points more often than right ones to gain 2 points. The paper's signals are worth 1.5 to 2 points at best."],
-    ["Use the detector to skip the debate", `Beats both M² variants by about 2 points and ties debate; the cheap version uses ${Math.round(100 * (1 - D.e6["SoD-free-cheap"].tok / D.e6.MAD.tok))}% fewer tokens and beats a DOWN-style gate by ${fmt1(D.baselines["DOWN-style gate (ptrue >= 0.999), tuned for <= 60% of MAD cost"].cheap_minus)} at equal cost.`]];
+    ["Use the detector to skip the debate", `Beats both M² variants and ties debate with ${Math.round(100 * (1 - D.e6["SoD-free-cheap"].tok / D.e6.MAD.tok))}% fewer tokens. On 1,000 fresh questions: skipping pays on maths, debate pays on MMLU-Pro.`]];
   F.forEach(([h, b], i) => {
     const x = 0.6 + (i % 2) * 6.15, y = 1.75 + Math.floor(i / 2) * 2.5;
     card(s, x, y, 5.95, 2.3, { name: "finding card" });
@@ -822,8 +856,8 @@ section(7, "Wrap-up", "What we found, what limits it, and what we would do next"
 {
   const s = content("Limitations and next steps", "Part 7 · Wrap-up",
     "The main limits: one main model, both models 4-bit, a 4,096-token cap, and public benchmarks that may have been seen in " +
-    "training. Next steps follow from the results: separate thresholds for maths and for MMLU-Pro, a fresh test set, and " +
-    "models where debate clearly beats voting.");
+    "training. Next steps follow from the results: predict when debate will help, tune on more MMLU-Pro questions, and " +
+    "test on models where debate clearly beats voting.");
   card(s, 0.6, 1.75, 5.95, 4.85, { name: "limits card" });
   text(s, "Limitations", 0.9, 1.9, 5.4, 0.45, { fontSize: 20, bold: true, color: HX.coral });
   bullets(s, ["One main model (Qwen 7B), 4-bit. A full-precision check on 100 GSM8K questions showed no loss from quantization.",
@@ -833,8 +867,8 @@ section(7, "Wrap-up", "What we found, what limits it, and what we would do next"
     "GSM8K single-agent gap to the paper is unexplained."], 0.9, 2.5, 5.4, 4.0, { fontSize: 16 });
   card(s, 6.75, 1.75, 5.95, 4.85, { fill: HX.tealLight, line: HX.tealLight, name: "next card" });
   text(s, "Next steps", 7.05, 1.9, 5.4, 0.45, { fontSize: 20, bold: true, color: HX.teal });
-  bullets(s, ["Tune thresholds per question type: version 2 shows the verifier pays on maths, while MMLU-Pro needs debate.",
-    "Confirm on a fresh test set; the current one has been used twice.",
+  bullets(s, ["Predict whether debate will help a question, not only whether an answer is right.",
+    "Tune the MMLU-Pro thresholds on more than 194 questions; they did not hold up on fresh data.",
     "Test on larger models, where debate may beat voting by more.",
     "Keep the right part of a partly wrong answer instead of hiding all of it."], 7.05, 2.5, 5.4, 4.0, { fontSize: 16 });
 }

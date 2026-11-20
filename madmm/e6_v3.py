@@ -278,6 +278,10 @@ def evalfresh(out_dir, pool_path, mad_path, prm_path):
         Q[k] = qdata(d, it, rec, mad.get(k), prm.get(k))
     miss = {"pool": len(it_of) - len(Q), "mad": sum(k not in mad for k in Q),
             "prm": sum(len(prm.get(k, {})) < 3 for k, q in Q.items() if q["d"] != "mmlu_pro")}
+    drop = [k for k, q in Q.items() if k not in mad or (q["d"] != "mmlu_pro" and len(prm.get(k, {})) < 3)]
+    for k in drop:  # pre-registered: a question missing any record is dropped from every method
+        del Q[k]
+    miss["dropped"] = len(drop)
     scores = {k: score(q, model) for k, q in Q.items()}
     res = summarize(Q, lambda k: scores[k], pols)
     keys = sorted(Q)

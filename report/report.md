@@ -25,6 +25,10 @@ MAD-M² ("Multi-Agent Debate with Memory Masking", Tian et al., 2026) changes mu
    - **Against debate.** It ties plain debate (+1.0 points, p = 0.08).
    - **Cheap version.** It matches debate with 40% fewer tokens, and does the same on Llama with thresholds tuned only on Qwen.
    - **With the maths verifier (version 2, exploratory).** On maths questions it beats debate by 2.9 points (p < 0.001). But it loses 4.7 on MMLU-Pro, where debate itself is worth 4 points over voting, so overall it ties debate.
+   - **Pre-registered test on 1,000 fresh questions (version 3).**
+     - **Primary:** a single per-type policy does not beat debate (+0.7, p = 0.4).
+     - **The task-dependence replicates.** On MATH, skipping debate gains 2.2 points (Holm p = 0.03) and voting beats debate by 2.8. On MMLU-Pro, debate beats voting by 4.8 (Holm p = 0.03).
+     - **The rule this suggests works.** Skipping debate on confident maths answers and always debating on MMLU-Pro beats debate by 1.3 points (Holm p = 0.03).
    - **Against earlier "debate only when needed" methods.** Deciding per question whether to debate is not new (Eo et al., 2025; Fan et al., 2026). At the same cost, the cheap version beats a DOWN-style confidence gate by 2.7 points (p < 0.001) and early-stopping self-consistency by 1.5 points (p = 0.01). A simple rule, "stop if the three agents agree", comes close: our cheap version is only 0.7 points ahead (not significant), with 18% fewer tokens.
 
 Part 1 lists which parts of this work come from earlier papers and which are ours.
@@ -438,6 +442,51 @@ Everything else is unchanged: the policy family, the grid, the fitted surface, t
   - **Why the surface missed it.** The fitted surface is pooled over all datasets, so it does not see that debate is worth more on MMLU-Pro.
   - **In hindsight.** Using version 2 on maths and plain debate on MMLU-Pro would be about +2 points over MAD overall. We chose that split after seeing test results, so it is not evidence. A fair test needs thresholds tuned per question type on the tuning split.
 
+### Version 3: a pre-registered test on fresh questions
+
+The old test split had been looked at twice, so we ran a clean confirmation (`notes/preregistration_v3.md`).
+
+**What we froze before generating anything** (commit 1976cd5):
+- **Detector:** the version 2 "free + verifier" combiner, unchanged.
+- **Thresholds:** tuned separately for maths and MMLU-Pro on the 567 tuning questions, using real outcomes rather than the fitted surface.
+  - **Maths:** take the top answer if its score is at least 0.7, otherwise debate.
+  - **MMLU-Pro:** stop if all three agree with a score of at least 0.5, draw three fresh answers if every score is below 0.1, otherwise debate.
+- **Fresh questions:** 600 MATH and 400 MMLU-Pro questions drawn at random from the official test files, none used anywhere else in this project.
+
+**One look at the old split first.** On the old split, the frozen policy was 0.7 points behind MAD, because stopping on MMLU-Pro cost 3.5 points. The policy stayed frozen. Before any fresh output was read, we added three comparisons as an addendum (commit e43830a).
+
+**Generation.** We generated eight answers, a MAD round 2 and verifier scores for every fresh question:
+- **Lab PC:** the answers and the debate round, 215 minutes in total.
+- **Kaggle:** the verifier.
+
+No question is missing a record.
+
+| Fresh questions, lenient grading | Accuracy | Tokens per question |
+|---|---|---|
+| MAD | 56.4 | 8,738 |
+| SC-8 | 56.2 | 5,400 |
+| Version 3 | 57.1 | 7,059 |
+| Version 3 on maths, MAD on MMLU-Pro (addendum) | 57.7 | 8,117 |
+
+| Pre-registered comparison | Difference [95% CI] | Holm p | Result |
+|---|---|---|---|
+| **Primary:** version 3 − MAD, all 1,000 | +0.7 [−0.7, +2.1] | p = 0.40 | not confirmed |
+| Version 3 − MAD, MATH | **+2.2 [+0.7, +3.8]** | 0.03 | confirmed |
+| Version 3 − MAD, MMLU-Pro | −1.5 [−4.0, +1.0] | 0.69 | no difference shown |
+| Version 3 − SC-8, all | +0.9 [−1.0, +2.8] | 0.69 | no difference shown |
+| A1: version 3 on maths, MAD on MMLU-Pro − MAD | **+1.3 [+0.4, +2.3]** | 0.03 | confirmed |
+| A2: MAD − SC-8, MMLU-Pro | **+4.8 [+1.5, +8.2]** | 0.03 | confirmed |
+| A3: MAD − SC-8, MATH | **−2.8 [−5.3, −0.3]** | 0.04 | confirmed |
+
+**What this shows:**
+- **The primary test failed.** As a single policy, version 3 does not significantly beat debate on fresh questions. The MMLU-Pro stop rule, tuned on only 194 questions, gives back most of the maths gain.
+- **The task-dependence holds on new data.**
+  - **On maths,** voting beats debate, and skipping debate when the detector is confident gains 2.2 points.
+  - **On MMLU-Pro,** debate beats voting by about 5 points, which is the same direction and size as on the old split.
+- **The rule that follows from this works.** Skip debate on maths when the detector is confident, and always debate on MMLU-Pro. That rule beats debate by 1.3 points on fresh questions.
+- **A plain vote of 8 is as good on maths.** It scores 62.2% against 61.5% for version 3, at fewer tokens. So on maths the gain comes from not debating, not from the detector.
+- **Strict grading** gives the same ordering: MAD 53.2%, SC-8 51.6%, version 3 54.5%.
+
 ---
 
 ## Part 6. Stress tests
@@ -513,7 +562,7 @@ M²(S) − MAD is +2.7 points [+0.2, +5.2] (p = 0.04 before correction, 28 vs 14
 2. **The assumption.** Assumption 2.1 has the wrong shape. One correct answer nearly decides the outcome, and wrong answers mainly dilute correct ones.
 3. **Detector quality.** Masking only pays with a detector that hides wrong answers about 25 points more often than right ones. The paper's signals are far from that; agreement, program checks and a maths verifier come close.
 4. **Our method.** A good detector is better used to decide whether to debate. Select-or-Debate beats both MAD-M² variants by about 2 points, ties plain debate, and in its cheap form does so with 40% fewer tokens. At equal cost it also beats a DOWN-style confidence gate and early-stopping self-consistency. The idea of debating only when needed is not ours (Eo et al., 2025; Fan et al., 2026); our part is the specific policy and the evidence for it.
-5. **Where debate is worth it depends on the task.** With the maths verifier, skipping debate pays on maths (+2.9 points over debate). On MMLU-Pro, debate beats voting by 4 points and skipping it costs about as much.
+5. **Where debate is worth it depends on the task.** On maths, voting beats debate and skipping debate pays. On MMLU-Pro, debate beats voting by about 5 points. This held on 1,000 fresh questions in a pre-registered test. Our single pre-registered policy did not beat debate overall (+0.7, p = 0.4). The rule "skip on confident maths, always debate on MMLU-Pro" did (+1.3, Holm p = 0.03).
 
 ### Limitations
 
@@ -524,10 +573,12 @@ M²(S) − MAD is +2.7 points [+0.2, +5.2] (p = 0.04 before correction, 28 vs 14
 - **Contamination.** GSM8K, MATH and MMLU-Pro are public and may have been seen in training. This may relate to the unexplained GSM8K single-agent gap.
 - **Small sets.** AIME (60 questions) and the JEE test years (139 questions) are too small to separate methods.
 - **Grading sensitivity.** The Select-or-Debate margin over MAD depends on how MMLU-Pro option-text answers are graded.
+- **Repeated use of the test split.** Versions 2 and 3 were looked at on the old test split after version 1. Only the fresh-question test is a clean confirmation.
 
 ### Next steps
 
-- **Tune thresholds per question type.** Version 2 showed that the verifier pays on maths, while on MMLU-Pro debate is worth keeping. That needs separate thresholds, chosen on the tuning split, and a fresh test set.
+- **Learn when debate is worth it, not only whether an answer is right.** The fresh-question test shows that the value of debate depends on the task. A detector that predicts "debate will fix this" would beat one that predicts "this answer is wrong".
+- **Tune on more data.** The MMLU-Pro thresholds came from 194 questions and did not hold up.
 - **Test larger models,** where debate may beat voting by more.
 - **Keep the correct steps of a partly wrong answer** instead of hiding all of it.
 
@@ -580,8 +631,8 @@ AIME 2024 and 2025 problems are from the American Invitational Mathematics Exami
 - The engine is vLLM 0.33.0. Every run writes resumable JSONL checkpoints.
 
 **Compute.**
-- **Kaggle, 2× T4:** five sessions of 136, 539, 480, 134 and 41 minutes (22.2 hours). They ran the answer pool; debate replays, grid and oracle; the Llama debates with P(True) and programs; the Llama Select-or-Debate contexts with the fp16 check; and the maths verifier.
-- **Lab PC, RTX 3050:** the JEEBench runs, the injection test, the Llama pool and the 1,457 Select-or-Debate requests on Qwen (125 minutes) and the 257 version-2 requests (15 minutes).
+- **Kaggle, 2× T4:** five sessions of 136, 539, 480, 134 and 41 minutes (22.2 hours), plus a 20-minute sixth for the fresh-question verifier. They ran the answer pool; debate replays, grid and oracle; the Llama debates with P(True) and programs; the Llama Select-or-Debate contexts with the fp16 check; and the maths verifier.
+- **Lab PC, RTX 3050:** the JEEBench runs, the injection test, the Llama pool and the 1,457 Select-or-Debate requests on Qwen (125 minutes) the 257 version-2 requests (15 minutes), and the fresh-question answers and debates (123 + 92 minutes).
 
 **Files.**
 - Tables: `results/*/*.md`
@@ -607,6 +658,8 @@ python -m madmm.e6_eval results/e6 'results/e6/out/*.jsonl' results/e6/e6_real.m
 python -m madmm.mmlu_lenient results/e6/mmlu_lenient.md
 python -m madmm.e6_baselines results/e6/e6_baselines.md                  # DOWN-style, agreement gate, ESC
 python -m madmm.e6_v2 search results/e6v2 <jobs> && python -m madmm.e6_v2 eval results/e6v2 'results/e6v2/out/*.jsonl'
+python -m madmm.e6_v3 tune results/e6v3 && python -m madmm.e6_v3 fresh results/fresh   # freeze, pick fresh questions
+python -m madmm.e6_v3 madjobs results/fresh <pool.jsonl> && python -m madmm.e6_v3 evalfresh results/fresh <pool> <mad> <prm>
 python -m madmm.analyze_e7 results/e7 results/e7/e7_injection.md
 python -m madmm.report_jee ... && python -m madmm.jee_abstain results/jee results/jee
 python -m madmm.llama_transfer offline|eval results/llama/sod ...
