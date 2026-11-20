@@ -26,6 +26,7 @@ from madmm.mmlu_lenient import fix
 ROOT = core.ROOT
 PRM = ["prm", "prm_last"]
 COMB = {"v2free": P.FREE + PRM, "v2full": P.FULL + PRM}
+MODELS = {}  # name -> (cols, median, scaler, logistic model), filled by train()
 NAMES = {"SoD2-full-acc": ("v2full", 1.0), "SoD2-free-cheap": ("v2free", 0.6)}
 
 
@@ -83,6 +84,7 @@ def train(Q):
                 for a, pp in zip(q["agents"], m.predict_proba(sc.transform(P.feats(q["agents"], cols, med)))[:, 1]):
                     a[f"s_{name}"] = float(pp)
         out[name] = {"cols": cols, "coef": m.coef_.tolist()}
+        MODELS[name] = (cols, med, sc, m)
     return out
 
 
