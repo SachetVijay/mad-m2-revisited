@@ -297,6 +297,18 @@ def evalfresh(out_dir, pool_path, mad_path, prm_path):
     L += ["", "## Pre-registered secondary comparisons (Holm over 3)", "", "| Comparison | Δ [95% CI] | p | Holm p |", "|---|---|---|---|"]
     for n, x in dd.items():
         L.append(f"| {n} | {100*x['diff']:+.1f} [{100*x['lo']:+.1f}, {100*x['hi']:+.1f}] | {x['mcnemar_p']:.2g} | {hp[n]:.2g} |")
+    # addendum A1-A3 (written before any fresh output was read), Holm over 3
+    res["SoD3 maths + MAD on MMLU-Pro"] = {k: (res["SoD3-acc"][k] if Q[k]["d"] != "mmlu_pro" else res["MAD"][k]) for k in keys}
+    add = {"A1: SoD3 maths + MAD on MMLU-Pro − MAD, all": ("SoD3 maths + MAD on MMLU-Pro", "MAD", None),
+           "A2: MAD − SC-8, MMLU-Pro": ("MAD", "SC-8", "mmlu_pro"), "A3: MAD − SC-8, MATH": ("MAD", "SC-8", "math")}
+    da = {n: A.paired_diff([res[a][k][0] for k in keys if g is None or Q[k]["d"] == g],
+                           [res[b][k][0] for k in keys if g is None or Q[k]["d"] == g]) for n, (a, b, g) in add.items()}
+    ha = A.holm({n: x["mcnemar_p"] for n, x in da.items()})
+    L += ["", "## Addendum comparisons A1-A3 (Holm over 3)", "", "| Comparison | Δ [95% CI] | p | Holm p |", "|---|---|---|---|"]
+    for n, x in da.items():
+        L.append(f"| {n} | {100*x['diff']:+.1f} [{100*x['lo']:+.1f}, {100*x['hi']:+.1f}] | {x['mcnemar_p']:.2g} | {ha[n]:.2g} |")
+    t1 = np.mean([res["SoD3 maths + MAD on MMLU-Pro"][k][1] for k in keys])
+    L.append(f"- SoD3 maths + MAD on MMLU-Pro: {100*np.mean([res['SoD3 maths + MAD on MMLU-Pro'][k][0] for k in keys]):.1f}% at {t1:.0f} tok/q")
     # strict grading (secondary)
     L += ["", "## Official (strict) grading, for reference", ""]
     for m in ("MAD", "SC-8", "SoD3-acc"):

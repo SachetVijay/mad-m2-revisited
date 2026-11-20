@@ -61,3 +61,16 @@ MMLU-Pro answers are graded leniently (option text mapped to its letter) in the 
 - the frozen policy on the old test split, labelled as a third look at that split.
 
 No threshold, feature or rule changes after this commit. Any deviation will be reported as a deviation.
+
+## Addendum (2026-11-20, after the old-split check, before any fresh output was read)
+
+**The old-split check.** Run as planned, the frozen policy on the old test split (a third look at that split) gives:
+- **All questions:** −0.7 [−1.6, +0.2] vs MAD.
+- **Maths:** +0.8 [−0.1, +1.7] vs MAD, using 22% fewer tokens.
+- **MMLU-Pro:** −3.5 [−5.5, −1.5]. Stopping when the three agents agree loses to debate there, and voting loses by 4.0.
+
+**The primary analysis above is unchanged.** We add three comparisons, Holm-corrected over these three. They are hypotheses formed on the old split and tested on fresh data:
+
+- **A1.** "SoD3 on maths, MAD on MMLU-Pro" minus MAD, on all fresh questions. Expected ≥ 0.
+- **A2.** MAD − SC-8 on fresh MMLU-Pro. Expected > 0: debate is worth more than voting on MMLU-Pro.
+- **A3.** MAD − SC-8 on fresh MATH. Expected ≤ 0: debate is not worth more than voting on maths.
