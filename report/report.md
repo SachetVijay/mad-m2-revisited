@@ -586,10 +586,19 @@ M²(S) − MAD is +2.7 points [+0.2, +5.2] (p = 0.04 before correction, 28 vs 14
 
 ### Next steps
 
-- **Learn when debate is worth it, not only whether an answer is right.** The fresh-question test shows that the value of debate depends on the task. A detector that predicts "debate will fix this" would beat one that predicts "this answer is wrong".
-- **Tune on more data.** The MMLU-Pro thresholds came from 194 questions and did not hold up.
-- **Test larger models,** where debate may beat voting by more.
-- **Keep the correct steps of a partly wrong answer** instead of hiding all of it.
+Two of these are within our resources but were left out for time. The rest need compute or access we did not have. The resource figures are rough estimates; for scale, all of E8 used about 30 GPU-hours on Kaggle's free 2×T4 and the lab RTX 3050.
+
+| Next step | What it would show | Why it matters | What it needs | Builds on |
+|---|---|---|---|---|
+| **Reasoning models** (e.g. DeepSeek-R1 distills, Qwen3 in thinking mode) | Whether the response surface and the task split survive models that already check their own work at length | High: these are the models people now use; if debate stops paying for them, the question changes | Outputs of 16k–32k tokens, about 5–10× our tokens per answer: roughly a week on one 80 GB A100, or a few hundred dollars of API time | DeepSeek-AI (2025); Yang et al. (2025) |
+| **Larger and API models** (70B open models, commercial APIs) | Whether "recognising a right answer you could not produce" grows with model size, and whether debate beats voting at the top end | High: our largest model is 32B, 4-bit | 70B at 4-bit needs about 40 GB of GPU memory (one 80 GB A100); APIs cost very roughly $50–500 per model per 1,000 questions | Grattafiori et al. (2024); Yang et al. (2024) |
+| **More kinds of task**: code with unit tests (HumanEval, LiveCodeBench) and hard science multiple choice (GPQA) | Whether checking-is-easier-than-producing tasks are where debate pays, as the generation–verification gap suggests | High: it would turn the maths-vs-multiple-choice split into a general rule | A sandbox to run generated code; similar GPU time to E8 per task; LiveCodeBench also limits contamination | Chen et al. (2021); Jain et al. (2025); Rein et al. (2024); Song et al. (2025) |
+| **A bigger grid** | Tighter surfaces: more fit questions per cell and every model on every task | Medium: our cells have about 150 fit questions, so per-cell errors are a few points | About 3–4× the E8 GPU time | Our E3 and E8 design |
+| **Head-to-head with recent adaptive-debate methods**: DOWN, iMAD, LASE, MasRouter, Minority Sentinel | Whether a surface-based router beats methods built for the same job, on the same answers | High for a paper: reviewers will ask for it | Re-implementing each (code is not public for all); iMAD and MasRouter need training; modest GPU time on our shared pool | Eo et al. (2025); Fan et al. (2026); Yoa et al. (2026); Yue et al. (2025); He et al. (2026) |
+| **Mixed-model debate at scale** | Which mixes of models help, for example one strong and two weak agents | Medium–high: our test covers one mix of three small models | Several models in memory at once: two or more 24 GB GPUs | Zhang et al. (2025a) |
+| **Theory** | A condition, stated in surface terms, for when debate beats the first-round vote | Medium–high: it would explain the task split rather than just measure it | No compute; analysis time | Choi et al. (2025); Hu et al. (2025) |
+| **Step-level masking** (within our resources, not done) | Whether keeping the right steps of a partly wrong answer beats hiding the whole answer | Medium: it is the most direct fix to masking's all-or-nothing design | The maths verifier's step scores, which we already have; one more round of debate runs | Tian et al. (2026); Zhang et al. (2025b) |
+| **Tune the MMLU-Pro thresholds on more questions** (within our resources, not done) | Whether the MMLU-Pro part of Select-or-Debate holds up with more than 194 tuning questions | Low–medium: the fresh test already says "always debate on MMLU-Pro" is a safe default | First-round answers for about 1,000 more questions | Our Part 5 |
 
 ---
 
