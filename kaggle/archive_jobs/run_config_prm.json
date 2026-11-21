@@ -1,0 +1,5 @@
+{"model": "Qwen/Qwen2.5-7B-Instruct-AWQ", "vllm_candidates": ["vllm==0.33.0", "vllm"], "total_budget_h": 4.0,
+ "tasks": [
+  {"name": "prm", "model": "Qwen/Qwen2.5-Math-PRM-7B", "setup": "uv pip install -q --python {PY} accelerate",
+   "cmd": "-m madmm.prm run jobs/prm.jsonl {MODEL_DIR} {OUT}/prm.jsonl {BUDGET}"}
+ ]}
