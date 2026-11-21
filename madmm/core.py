@@ -32,6 +32,13 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = Path(os.environ.get("MADMM_DATA", ROOT / "ref_MAD-MM" / "processed_data"))
 
 DATASETS = ["gsm8k", "math", "mmlu_pro", "aime24", "aime25"]
+# Extra letter-answer multiple-choice sets (not in the paper), parsed and graded exactly like MMLU-Pro.
+ALIAS = {"csqa": "mmlu_pro"}
+EXTRA_DATA = {"csqa": ROOT / "data" / "csqa" / "csqa_test.jsonl"}  # CommonsenseQA dev split (Talmor et al., 2019)
+
+
+def _ds(dataset: str) -> str:
+    return ALIAS.get(dataset, dataset)
 PAPER_SEEDS = [41, 42, 43, 44, 45]
 FORMAT_SUFFIX = (
     "\n\n### Response format (MUST be strictly followed) (DO NOT include any other formats "
@@ -43,7 +50,7 @@ FORMAT_SUFFIX = (
 # --------------------------------------------------------------------------- data
 @lru_cache(maxsize=None)
 def load_dataset(name: str) -> list[dict]:
-    with open(DATA_DIR / name / f"{name}_test.jsonl") as f:
+    with open(EXTRA_DATA.get(name, DATA_DIR / name / f"{name}_test.jsonl")) as f:
         return [json.loads(line) for line in f]
 
 
@@ -110,7 +117,7 @@ def prune_prompt(question: str, memory: dict) -> str:
 def parse_response(text: str, dataset: str) -> dict:
     """Repo's LanguageModel._answer_process. Returns {'think','answer'} and a parse flag."""
     try:
-        r = extract_answers(text=text, dataset_name=dataset)
+        r = extract_answers(text=text, dataset_name=_ds(dataset))
         return {"think": r["think"], "answer": r["answer"], "parse": "primary"}
     except ValueError:
         try:
@@ -132,7 +139,7 @@ def subjective_label(text: str) -> str:
 
 def vote(answers: list[str], dataset: str):
     """Repo's if_reach_consensus(answers, dataset_2_process_fn(dataset))."""
-    return if_reach_consensus(list(answers), dataset_2_process_fn(dataset))
+    return if_reach_consensus(list(answers), dataset_2_process_fn(_ds(dataset)))
 
 
 # --------------------------------------------------------------------------- grading
@@ -152,7 +159,7 @@ def grade(pred, ground_truth, dataset: str) -> float:
     if pred is None:
         return 0.0
     try:
-        s = _EVALUATORS[dataset].calculate_score(str(pred) if dataset != "gsm8k" else pred, ground_truth)
+        s = _EVALUATORS[_ds(dataset)].calculate_score(str(pred) if dataset != "gsm8k" else pred, ground_truth)
     except Exception:
         return 0.0
     return float(s) if s is not None else 0.0
@@ -164,7 +171,7 @@ def gold_answer(item: dict, dataset: str) -> str:
 
 @lru_cache(maxsize=200_000)
 def _canon(ans: str, dataset: str):
-    f = dataset_2_process_fn(dataset)
+    f = dataset_2_process_fn(_ds(dataset))
     try:
         return f(ans)
     except Exception:
