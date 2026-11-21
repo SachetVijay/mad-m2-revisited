@@ -1,0 +1,9 @@
+{"model": "microsoft/Phi-4-mini-instruct", "vllm_candidates": ["vllm==0.33.0", "vllm"], "total_budget_h": 11.3,
+ "tasks": [
+  {"name": "phi4_grid", "model": "microsoft/Phi-4-mini-instruct", "jobs": "jobs/phi4_grid.jsonl",
+   "engine_args": {"max_num_seqs": 64, "max_model_len": 16384, "chunk": 96}},
+  {"name": "rm_phi4", "model": "microsoft/Phi-4-mini-instruct",
+   "cmd": "-c \"import shutil; shutil.rmtree('/kaggle/tmp/models/microsoft__Phi-4-mini-instruct', ignore_errors=True); print('removed')\""},
+  {"name": "qwen32_grid", "model": "Qwen/Qwen2.5-32B-Instruct-AWQ", "jobs": "jobs/qwen32_grid.jsonl", "gpus": ["0,1"], "no_shard": true,
+   "engine_args": {"tp": 2, "max_num_seqs": 48, "max_model_len": 12288, "chunk": 64}}
+ ]}
