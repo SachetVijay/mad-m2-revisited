@@ -73,11 +73,12 @@ const SRC = {
   "Setup": "Qwen2.5: Yang et al. (2024) · Llama 3: Grattafiori et al. (2024) · AWQ: Lin et al. (2024) · vLLM: Kwon et al. (2023)",
   "On all 2,867 questions, masking does not beat plain debate": "Bootstrap: Efron & Tibshirani (1993) · McNemar (1947) · Holm (1979)",
   "Voting gets close to debate for less compute": "Self-consistency: Wang et al. (2023) · weighted vote: Taubenfeld et al. (2025)",
-  "The signals MAD-M² uses barely tell right from wrong": "P(True): Kadavath et al. (2022) · confidence: Fu et al. (2025) · programs: Chen et al. (2023) · verifier: Zhang et al. (2025)",
+  "The signals MAD-M² uses barely tell right from wrong": "P(True): Kadavath et al. (2022) · confidence: Fu et al. (2025) · programs: Chen et al. (2023) · verifier: Zhang et al. (2025b)",
   "Select-or-Debate: decide per question whether to debate": "Related: DOWN (Eo et al., 2025), iMAD (Fan et al., 2026) · weighted vote: Taubenfeld et al. (2025)",
   "Against earlier ways of deciding when to debate": "DOWN: Eo et al. (2025) · iMAD: Fan et al. (2026) · ESC: Li et al. (2024)",
-  "Version 2: the verifier pays on maths, not on MMLU-Pro": "Verifier: Qwen2.5-Math-PRM-7B (Zhang et al., 2025) · lenient grading: Part 3",
-  "Pre-registered test on 1,000 fresh questions": "Frozen before generation: notes/preregistration_v3.md (commits 1976cd5, e43830a)",
+  "Version 2: the verifier pays on maths, not on MMLU-Pro": "Verifier: Qwen2.5-Math-PRM-7B (Zhang et al., 2025b) · lenient grading: Part 3",
+  "Pre-registered test on 1,000 fresh questions": "Frozen before generation: notes/preregistration_v3.md · voting vs consensus by task type: Kaesberg et al. (2025)",
+  "What we found": "Debate vs voting by task type, as also reported by Kaesberg et al. (2025) and Choi et al. (2025)",
   "A persuasive wrong answer costs debate 18 points": "Adversarial-agent setting: Amayuelas et al. (2024)",
   "JEE exam with negative marking: when to skip a question": "JEEBench and the vote-share rule: Arora et al. (2023)",
   "On Llama-3.1-8B, masking again does not beat debate": "Llama 3: Grattafiori et al. (2024) · quantile mapping: Panofsky & Brier (1968) · debate vs vote: Choi et al. (2025)",
@@ -276,7 +277,7 @@ section(1, "The paper and our question", "What MAD-M² does, what it claims, and
     ["Multi-agent debate", "Du et al. 2024"],
     ["Memory masking, prompts, grader", "Tian et al. 2026"],
     ["Voting, weighted voting", "Wang et al. 2023; Taubenfeld et al. 2025"],
-    ["Confidence signals, verifier", "Fu 2025; Kadavath 2022; Chen 2023; Zhang 2025"],
+    ["Confidence signals, verifier", "Fu 2025; Kadavath 2022; Chen 2023; Zhang 2025b"],
     ["Debate only when needed", "Eo et al. 2025; Fan et al. 2026"],
     ["Stop sampling when answers agree", "Li et al. 2024"],
     ["JEE skip rule", "Arora et al. 2023"]].map(r => r.map(c => (typeof c === "string" ? { text: c } : c)));
@@ -873,12 +874,15 @@ section(7, "Wrap-up", "What we found, what limits it, and what we would do next"
     "Keep the right part of a partly wrong answer instead of hiding all of it."], 7.05, 2.5, 5.4, 4.0, { fontSize: 16 });
 }
 const REFS = [
+ "Abouelenin et al. (2025). Phi-4-Mini technical report. arXiv:2503.01743.",
  "Aggarwal, Madaan, Yang & Mausam (2023). Adaptive-Consistency for efficient reasoning with LLMs. EMNLP.",
  "Amayuelas et al. (2024). MultiAgent collaboration attack: adversarial attacks on LLM debate. Findings of EMNLP.",
  "Arora, Singh & Mausam (2023). Have LLMs advanced enough? A challenging problem solving benchmark (JEEBench). EMNLP.",
+ "Chen, M. et al. (2021). Evaluating large language models trained on code (HumanEval). arXiv:2107.03374.",
  "Chen, Ma, Wang & Cohen (2023). Program of thoughts prompting. TMLR.",
  "Choi, Zhu & Li (2025). Debate or vote: which yields better decisions in multi-agent LLMs? NeurIPS.",
  "Cobbe et al. (2021). Training verifiers to solve math word problems (GSM8K). arXiv:2110.14168.",
+ "DeepSeek-AI (2025). DeepSeek-R1: incentivizing reasoning in LLMs via reinforcement learning. Nature 645.",
  "Du, Li, Torralba, Tenenbaum & Mordatch (2024). Improving factuality and reasoning in language models through multiagent debate. ICML.",
  "Efron & Tibshirani (1993). An Introduction to the Bootstrap. Chapman & Hall.",
  "Eo, Moon, Zi, Park & Lim (2025). Debate only when necessary (DOWN). arXiv:2504.05047.",
@@ -887,31 +891,44 @@ const REFS = [
  "Gao et al. (2023). PAL: program-aided language models. ICML.",
  "Grattafiori et al. (2024). The Llama 3 herd of models. arXiv:2407.21783.",
  "Hanley & McNeil (1982). The meaning and use of the area under a ROC curve. Radiology.",
+ "He et al. (2026). Minority Sentinel: when to overturn majority voting in multi-agent LLM debates. arXiv:2606.29270.",
  "Hendrycks et al. (2021). Measuring mathematical problem solving with the MATH dataset. NeurIPS.",
  "Holm (1979). A simple sequentially rejective multiple test procedure. Scand. J. Statistics.",
+ "Hu, Tan, Wang, Qu & Chen (2025). Multi-agent debate for LLM judges with adaptive stability detection. NeurIPS.",
+ "Jain et al. (2025). LiveCodeBench: contamination-free evaluation of LLMs for code. ICLR.",
  "Kadavath et al. (2022). Language models (mostly) know what they know. arXiv:2207.05221.",
+ "Kaesberg, Becker, Wahle, Ruas & Gipp (2025). Voting or consensus? Decision-making in multi-agent debate. Findings of ACL.",
  "Kwon et al. (2023). Efficient memory management for LLM serving with PagedAttention (vLLM). SOSP.",
  "Li et al. (2024). Escape sky-high cost: early-stopping self-consistency for multi-step reasoning. ICLR.",
  "Lightman et al. (2024). Let's verify step by step. ICLR.",
  "Lin et al. (2024). AWQ: activation-aware weight quantization for LLM compression. MLSys.",
  "McNemar (1947). Note on the sampling error of the difference between correlated proportions. Psychometrika.",
  "Panofsky & Brier (1968). Some Applications of Statistics to Meteorology. Penn State University.",
+ "Rein et al. (2024). GPQA: a graduate-level Google-proof Q&A benchmark. COLM.",
  "Smit, Grinsztajn, Duckworth, Barrett & Pretorius (2024). Should we be going MAD? ICML.",
  "Snell, Lee, Xu & Kumar (2024). Scaling LLM test-time compute optimally. arXiv:2408.03314.",
+ "Song, Zhang, Eisenach, Kakade, Foster & Ghai (2025). Mind the gap: self-improvement capabilities of LLMs. ICLR.",
+ "Talmor, Herzig, Lourie & Berant (2019). CommonsenseQA. NAACL.",
  "Taubenfeld et al. (2025). Confidence improves self-consistency in LLMs. arXiv:2502.06233.",
  "Tian, Feng, Zhao, Zhu, Yan & Han (2026). Multi-agent debate with memory masking. ICLR.",
  "Tian, Mitchell, Zhou et al. (2023). Just ask for calibration. EMNLP.",
- "Wang, Wei, Schuurmans et al. (2023). Self-consistency improves chain of thought reasoning. ICLR.",
  "Wang, Ma, Zhang et al. (2024). MMLU-Pro: a more robust multi-task language understanding benchmark. NeurIPS.",
+ "Wang, Wei, Schuurmans et al. (2023). Self-consistency improves chain of thought reasoning. ICLR.",
  "Wei, Wang, Schuurmans et al. (2022). Chain-of-thought prompting elicits reasoning in LLMs. NeurIPS.",
+ "Wynn, Satija & Hadfield (2025). Talk isn't always cheap: failure modes in multi-agent debate. arXiv:2509.05396.",
  "Yang et al., Qwen Team (2024). Qwen2.5 technical report. arXiv:2412.15115.",
- "Zhang, Zheng, Wu et al. (2025). The lessons of developing process reward models in mathematical reasoning. arXiv:2501.07301."
+ "Yang et al., Qwen Team (2025). Qwen3 technical report. arXiv:2505.09388.",
+ "Yoa et al. (2026). Efficient multi-agent reasoning via confidence-guided adaptive debate (LASE). ICML.",
+ "Yue et al. (2025). MasRouter: learning to route LLMs for multi-agent systems. ACL.",
+ "Zhang, Cui, Chen et al. (2025a). Stop overvaluing multi-agent debate: rethink evaluation, embrace heterogeneity. arXiv:2502.08788.",
+ "Zhang, Zheng, Wu et al. (2025b). The lessons of developing process reward models in mathematical reasoning. arXiv:2501.07301."
 ];
-for (let pg = 0; pg < 2; pg++) {
-  const s = content(`References (${pg + 1} of 2)`, "Part 7 · Wrap-up",
+const NPG = Math.ceil(REFS.length / 16);
+for (let pg = 0; pg < NPG; pg++) {
+  const s = content(`References (${pg + 1} of ${NPG})`, "Part 7 · Wrap-up",
     "Full references, also listed at the end of the report. AIME problems are from the Mathematical Association of America.");
-  const part = REFS.slice(pg * 17, pg * 17 + 17);
-  [part.slice(0, 9), part.slice(9)].forEach((col, c) => {
+  const part = REFS.slice(pg * 16, pg * 16 + 16);
+  [part.slice(0, 8), part.slice(8)].forEach((col, c) => {
     s.addText(col.map((t, i) => ({ text: t, options: { breakLine: i < col.length - 1 } })),
       { x: 0.6 + c * 6.2, y: 1.65, w: 5.95, h: 5.1, fontSize: 12, color: HX.ink, margin: 0, valign: "top", paraSpaceAfter: 7,
         isTextBox: true, objectName: "reference list" });

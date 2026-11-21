@@ -57,14 +57,21 @@ We asked four questions:
 
 ### Related work
 
-- **Debate vs voting.** Smit et al. (2024) found that debate does not reliably beat self-consistency (Wang et al., 2023) once both are tuned. Choi et al. (2025) argue that most of debate's gain comes from the majority vote, not from the discussion. Our equal-cost baselines (Part 3) and the Llama results (Part 6) point the same way.
+- **Debate vs voting.**
+  - Smit et al. (2024) found that debate does not reliably beat self-consistency (Wang et al., 2023) once both are tuned.
+  - Zhang et al. (2025a) evaluated five debate methods on nine benchmarks and four models. Debate did not reliably beat chain-of-thought or self-consistency, and mixing different models helped.
+  - Choi et al. (2025) argue that most of debate's gain comes from the majority vote, and that debate alone has no upward drift. Hu et al. (2025) give conditions under which debate does beat the first-round vote.
+  - Wynn et al. (2025) show that agents often switch from right to wrong answers during debate.
+  - Our equal-cost baselines (Part 3) and the Llama results (Part 6) point the same way.
+- **Where debate pays.** Kaesberg et al. (2025) found that voting works better on reasoning tasks and consensus on knowledge tasks, with MMLU-Pro among their knowledge tasks. Our version 3 test (Part 5) confirms this split on fresh questions, and Part 7 looks for its cause.
+- **Generating vs checking.** Song et al. (2025) measure a "generation–verification gap": how much easier it is to check an answer than to produce it. They find it differs by task. Part 7 uses this idea.
 - **Deciding when to debate.** DOWN (Eo et al., 2025) accepts one agent's answer when its confidence is high and debates otherwise. iMAD (Fan et al., 2026) trains a classifier on a self-critique to decide whether to debate. Select-or-Debate (Part 5) belongs to this family.
 - **Spending fewer samples.** Early-stopping self-consistency (Li et al., 2024) and Adaptive-Consistency (Aggarwal et al., 2023) stop sampling once the answers agree. Snell et al. (2024) allocate test-time compute per question by difficulty.
 - **Confidence signals.**
   - **Token confidence:** MAD-M²'s own score and group or tail confidence as in DeepConf (Fu et al., 2025).
   - **Self-evaluation:** the P(True) probe (Kadavath et al., 2022) and verbal confidence (Tian et al., 2023).
   - **Program checks:** the answer is re-solved as code (Gao et al., 2023; Chen et al., 2023).
-  - **Process reward models:** a verifier scores each reasoning step (Lightman et al., 2024; Zhang et al., 2025).
+  - **Process reward models:** a verifier scores each reasoning step (Lightman et al., 2024; Zhang et al., 2025b).
   - **Combining scores:** confidence-weighted voting is from Taubenfeld et al. (2025).
 - **Attacks on debate.** Amayuelas et al. (2024) show that one adversarial agent can pull a debate to a wrong answer. Our persuasive-answer test in Part 6 follows the same idea.
 
@@ -76,11 +83,13 @@ We asked four questions:
 | Memory masking, M²(O), M²(S), Assumption 2.1, prompts, parser, grader, the 100-question protocol | Tian et al. (2026) and their official code |
 | Chain-of-thought, self-consistency voting | Wei et al. (2022), Wang et al. (2023) |
 | Confidence-weighted voting | Taubenfeld et al. (2025) |
-| Detector signals: token confidence, P(True), verbal confidence, program checks, maths verifier | Fu et al. (2025), Kadavath et al. (2022), Tian et al. (2023), Gao et al. (2023), Chen et al. (2023), Zhang et al. (2025) |
+| Detector signals: token confidence, P(True), verbal confidence, program checks, maths verifier | Fu et al. (2025), Kadavath et al. (2022), Tian et al. (2023), Gao et al. (2023), Chen et al. (2023), Zhang et al. (2025b) |
 | Gating debate on confidence; stopping sampling early | Eo et al. (2025), Fan et al. (2026), Li et al. (2024) |
 | JEE vote-share skip rule | Arora et al. (2023) |
-| Benchmarks | GSM8K (Cobbe et al., 2021), MATH (Hendrycks et al., 2021), MMLU-Pro (Wang et al., 2024), JEEBench (Arora et al., 2023), AIME 2024–25 |
-| Models and tools | Qwen2.5 (Yang et al., 2024), Llama 3 (Grattafiori et al., 2024), Qwen2.5-Math-PRM (Zhang et al., 2025), AWQ (Lin et al., 2024), vLLM (Kwon et al., 2023) |
+| Debate vs voting; debate pays on knowledge tasks, voting on reasoning tasks | Smit et al. (2024), Zhang et al. (2025a), Choi et al. (2025), Hu et al. (2025), Kaesberg et al. (2025), Wynn et al. (2025) |
+| Checking an answer can be easier than producing it (generation–verification gap) | Song et al. (2025) |
+| Benchmarks | GSM8K (Cobbe et al., 2021), MATH (Hendrycks et al., 2021), MMLU-Pro (Wang et al., 2024), JEEBench (Arora et al., 2023), CommonsenseQA (Talmor et al., 2019), AIME 2024–25 |
+| Models and tools | Qwen2.5 7B and 32B (Yang et al., 2024), Llama 3 (Grattafiori et al., 2024), Phi-4-mini (Abouelenin et al., 2025), Qwen2.5-Math-PRM (Zhang et al., 2025b), AWQ (Lin et al., 2024), vLLM (Kwon et al., 2023) |
 | Statistics | bootstrap (Efron and Tibshirani, 1993), McNemar (1947), Holm (1979), AUROC (Hanley and McNeil, 1982), quantile mapping (Panofsky and Brier, 1968) |
 
 **What is ours.** The experiments, measurements and findings below are this project's. Every method we built from is cited above.
@@ -106,7 +115,7 @@ We asked four questions:
 |---|---|
 | Main model | Qwen2.5-7B-Instruct (Yang et al., 2024), 4-bit AWQ (Lin et al., 2024) |
 | Second model | Llama-3.1-8B-Instruct (Grattafiori et al., 2024), 4-bit AWQ (499 test questions) |
-| Verifier | Qwen2.5-Math-PRM-7B (Zhang et al., 2025), maths only |
+| Verifier | Qwen2.5-Math-PRM-7B (Zhang et al., 2025b), maths only |
 | Sampling | temperature 1.0, top-p 1.0, up to 4,096 output tokens |
 | Questions | GSM8K 1,319 · MATH 488 · MMLU-Pro 1,000 · AIME 24/25 60 · JEEBench 515 (sources in Part 1) |
 | Split | 567 questions for tuning, 2,300 for testing (hash split, fixed in advance) |
@@ -276,7 +285,7 @@ A mask needs to separate right and wrong answers *to the same question*, so we r
 | Agreement with the other samples | 0.847 |
 | Logistic combiner of all signals | 0.865 |
 | Program check, maths only (Gao et al., 2023) | 0.898 |
-| Maths verifier (Qwen2.5-Math-PRM-7B, lowest step score; Zhang et al., 2025), maths only | **0.906** |
+| Maths verifier (Qwen2.5-Math-PRM-7B, lowest step score; Zhang et al., 2025b), maths only | **0.906** |
 
 **The verifier is the best single-pass signal.** It reads one answer and needs no extra samples. Taking the lowest step score follows Lightman et al. (2024). We loaded the model's backbone and score head directly, because its own code fails on the current transformers library. It covers maths questions only. It was not part of the pre-registered Select-or-Debate runs, which were fixed before it was available; version 2 in Part 5 adds it.
 
@@ -480,7 +489,7 @@ No question is missing a record.
 
 **What this shows:**
 - **The primary test failed.** As a single policy, version 3 does not significantly beat debate on fresh questions. The MMLU-Pro stop rule, tuned on only 194 questions, gives back most of the maths gain.
-- **The task-dependence holds on new data.**
+- **The task-dependence holds on new data.** It matches the reasoning-vs-knowledge split reported by Kaesberg et al. (2025).
   - **On maths,** voting beats debate, and skipping debate when the detector is confident gains 2.2 points.
   - **On MMLU-Pro,** debate beats voting by about 5 points, which is the same direction and size as on the old split.
 - **The rule that follows from this works.** Skip debate on maths when the detector is confident, and always debate on MMLU-Pro. That rule beats debate by 1.3 points on fresh questions.
@@ -562,7 +571,7 @@ M²(S) − MAD is +2.7 points [+0.2, +5.2] (p = 0.04 before correction, 28 vs 14
 2. **The assumption.** Assumption 2.1 has the wrong shape. One correct answer nearly decides the outcome, and wrong answers mainly dilute correct ones.
 3. **Detector quality.** Masking only pays with a detector that hides wrong answers about 25 points more often than right ones. The paper's signals are far from that; agreement, program checks and a maths verifier come close.
 4. **Our method.** A good detector is better used to decide whether to debate. Select-or-Debate beats both MAD-M² variants by about 2 points, ties plain debate, and in its cheap form does so with 40% fewer tokens. At equal cost it also beats a DOWN-style confidence gate and early-stopping self-consistency. The idea of debating only when needed is not ours (Eo et al., 2025; Fan et al., 2026); our part is the specific policy and the evidence for it.
-5. **Where debate is worth it depends on the task.** On maths, voting beats debate and skipping debate pays. On MMLU-Pro, debate beats voting by about 5 points. This held on 1,000 fresh questions in a pre-registered test. Our single pre-registered policy did not beat debate overall (+0.7, p = 0.4). The rule "skip on confident maths, always debate on MMLU-Pro" did (+1.3, Holm p = 0.03).
+5. **Where debate is worth it depends on the task.** On maths, voting beats debate and skipping debate pays. On MMLU-Pro, debate beats voting by about 5 points. Kaesberg et al. (2025) reported the same split between reasoning and knowledge tasks; we confirm it on 1,000 fresh questions in a pre-registered test. Our single pre-registered policy did not beat debate overall (+0.7, p = 0.4). The rule "skip on confident maths, always debate on MMLU-Pro" did (+1.3, Holm p = 0.03).
 
 ### Limitations
 
@@ -586,12 +595,15 @@ M²(S) − MAD is +2.7 points [+0.2, +5.2] (p = 0.04 before correction, 28 vs 14
 
 ## References
 
+- Abouelenin, A., et al. (Microsoft) (2025). Phi-4-Mini technical report: Compact yet powerful multimodal language models via mixture-of-LoRAs. arXiv:2503.01743.
 - Aggarwal, P., Madaan, A., Yang, Y., and Mausam (2023). Let's sample step by step: Adaptive-Consistency for efficient reasoning and coding with LLMs. *EMNLP 2023*.
 - Amayuelas, A., Yang, X., Antoniades, A., Hua, W., Pan, L., and Wang, W. Y. (2024). MultiAgent collaboration attack: Investigating adversarial attacks in large language model collaborations via debate. *Findings of EMNLP 2024*.
 - Arora, D., Singh, H. G., and Mausam (2023). Have LLMs advanced enough? A challenging problem solving benchmark for large language models (JEEBench). *EMNLP 2023*.
+- Chen, M., et al. (2021). Evaluating large language models trained on code (HumanEval). arXiv:2107.03374.
 - Chen, W., Ma, X., Wang, X., and Cohen, W. W. (2023). Program of thoughts prompting: Disentangling computation from reasoning for numerical reasoning tasks. *TMLR*.
 - Choi, H. K., Zhu, X., and Li, S. (2025). Debate or vote: Which yields better decisions in multi-agent large language models? *NeurIPS 2025*.
 - Cobbe, K., Kosaraju, V., Bavarian, M., et al. (2021). Training verifiers to solve math word problems (GSM8K). arXiv:2110.14168.
+- DeepSeek-AI (2025). DeepSeek-R1: Incentivizing reasoning capability in LLMs via reinforcement learning. arXiv:2501.12948. Published as Guo, D., et al. (2025), *Nature* 645, 633–638.
 - Du, Y., Li, S., Torralba, A., Tenenbaum, J. B., and Mordatch, I. (2024). Improving factuality and reasoning in language models through multiagent debate. *ICML 2024*. arXiv:2305.14325.
 - Efron, B., and Tibshirani, R. J. (1993). *An Introduction to the Bootstrap*. Chapman & Hall.
 - Eo, S., Moon, H., Zi, E. H., Park, C., and Lim, H. (2025). Debate only when necessary: Adaptive multiagent collaboration for efficient LLM reasoning (DOWN). arXiv:2504.05047.
@@ -599,26 +611,38 @@ M²(S) − MAD is +2.7 points [+0.2, +5.2] (p = 0.04 before correction, 28 vs 14
 - Fu, Y., Wang, X., Tian, Y., and Zhao, J. (2025). Deep think with confidence (DeepConf). arXiv:2508.15260.
 - Gao, L., Madaan, A., Zhou, S., Alon, U., Liu, P., Yang, Y., Callan, J., and Neubig, G. (2023). PAL: Program-aided language models. *ICML 2023*.
 - Grattafiori, A., Dubey, A., et al. (2024). The Llama 3 herd of models. arXiv:2407.21783.
+- He, C., et al. (2026). Minority Sentinel: When to overturn majority voting in multi-agent LLM debates. arXiv:2606.29270.
 - Hanley, J. A., and McNeil, B. J. (1982). The meaning and use of the area under a receiver operating characteristic (ROC) curve. *Radiology*, 143(1).
 - Hendrycks, D., Burns, C., Kadavath, S., Arora, A., Basart, S., Tang, E., Song, D., and Steinhardt, J. (2021). Measuring mathematical problem solving with the MATH dataset. *NeurIPS 2021 Datasets and Benchmarks*.
 - Holm, S. (1979). A simple sequentially rejective multiple test procedure. *Scandinavian Journal of Statistics*, 6(2).
+- Hu, T., Tan, Z., Wang, S., Qu, H., and Chen, T. (2025). Multi-agent debate for LLM judges with adaptive stability detection. *NeurIPS 2025*. arXiv:2510.12697.
+- Jain, N., et al. (2025). LiveCodeBench: Holistic and contamination free evaluation of large language models for code. *ICLR 2025*.
 - Kadavath, S., Conerly, T., Askell, A., et al. (2022). Language models (mostly) know what they know. arXiv:2207.05221.
+- Kaesberg, L. B., Becker, J., Wahle, J. P., Ruas, T., and Gipp, B. (2025). Voting or consensus? Decision-making in multi-agent debate. *Findings of ACL 2025*.
 - Kwon, W., Li, Z., Zhuang, S., Sheng, Y., Zheng, L., Yu, C. H., Gonzalez, J., Zhang, H., and Stoica, I. (2023). Efficient memory management for large language model serving with PagedAttention (vLLM). *SOSP 2023*.
 - Li, Y., Yuan, P., Feng, S., Pan, B., Wang, X., Sun, B., Wang, H., and Li, K. (2024). Escape sky-high cost: Early-stopping self-consistency for multi-step reasoning. *ICLR 2024*.
 - Lightman, H., Kosaraju, V., Burda, Y., Edwards, H., Baker, B., Lee, T., Leike, J., Schulman, J., Sutskever, I., and Cobbe, K. (2024). Let's verify step by step. *ICLR 2024*.
 - Lin, J., Tang, J., Tang, H., Yang, S., Chen, W.-M., Wang, W.-C., Xiao, G., Dang, X., Gan, C., and Han, S. (2024). AWQ: Activation-aware weight quantization for LLM compression and acceleration. *MLSys 2024*.
 - McNemar, Q. (1947). Note on the sampling error of the difference between correlated proportions or percentages. *Psychometrika*, 12(2).
 - Panofsky, H. A., and Brier, G. W. (1968). *Some Applications of Statistics to Meteorology*. Pennsylvania State University.
+- Rein, D., et al. (2024). GPQA: A graduate-level Google-proof Q&A benchmark. *COLM 2024*. arXiv:2311.12022.
 - Smit, A. P., Grinsztajn, N., Duckworth, P., Barrett, T. D., and Pretorius, A. (2024). Should we be going MAD? A look at multi-agent debate strategies for LLMs. *ICML 2024*.
 - Snell, C., Lee, J., Xu, K., and Kumar, A. (2024). Scaling LLM test-time compute optimally can be more effective than scaling model parameters. arXiv:2408.03314.
+- Song, Y., Zhang, H., Eisenach, C., Kakade, S., Foster, D., and Ghai, U. (2025). Mind the gap: Examining the self-improvement capabilities of large language models. *ICLR 2025*.
+- Talmor, A., Herzig, J., Lourie, N., and Berant, J. (2019). CommonsenseQA: A question answering challenge targeting commonsense knowledge. *NAACL 2019*.
 - Taubenfeld, A., Sheffer, T., Ofek, E., Feder, A., Goldstein, A., Gekhman, Z., and Yona, G. (2025). Confidence improves self-consistency in LLMs. arXiv:2502.06233.
 - Tian, H., Feng, X., Zhao, Z., Zhu, X., Yan, R., and Han, B. (2026). Multi-agent debate with memory masking (MAD-M²). *ICLR 2026*. arXiv:2603.20215.
 - Tian, K., Mitchell, E., Zhou, A., Sharma, A., Rafailov, R., Yao, H., Finn, C., and Manning, C. D. (2023). Just ask for calibration: Strategies for eliciting calibrated confidence scores from language models fine-tuned with human feedback. *EMNLP 2023*.
 - Wang, X., Wei, J., Schuurmans, D., Le, Q., Chi, E., Narang, S., Chowdhery, A., and Zhou, D. (2023). Self-consistency improves chain of thought reasoning in language models. *ICLR 2023*.
 - Wang, Y., Ma, X., Zhang, G., et al. (2024). MMLU-Pro: A more robust and challenging multi-task language understanding benchmark. *NeurIPS 2024 Datasets and Benchmarks*.
 - Wei, J., Wang, X., Schuurmans, D., Bosma, M., Ichter, B., Xia, F., Chi, E., Le, Q., and Zhou, D. (2022). Chain-of-thought prompting elicits reasoning in large language models. *NeurIPS 2022*.
+- Wynn, A., Satija, H., and Hadfield, G. (2025). Talk isn't always cheap: Understanding failure modes in multi-agent debate. *ICML 2025 Workshop on Multi-Agent Systems*. arXiv:2509.05396.
 - Yang, A., Yang, B., Zhang, B., et al. (Qwen Team) (2024). Qwen2.5 technical report. arXiv:2412.15115.
-- Zhang, Z., Zheng, C., Wu, Y., Zhang, B., Lin, R., Yu, B., Liu, D., Zhou, J., and Lin, J. (2025). The lessons of developing process reward models in mathematical reasoning (Qwen2.5-Math-PRM). arXiv:2501.07301.
+- Yang, A., et al. (Qwen Team) (2025). Qwen3 technical report. arXiv:2505.09388.
+- Yoa, S., Sim, Y. S., Yoon, S., Yoon, S., Kim, D., Lee, S., Kim, B., and Lee, J. (2026). Efficient multi-agent reasoning via confidence-guided adaptive debate (LASE). *ICML 2026*.
+- Yue, Y., Zhang, G., Liu, B., Wan, G., Wang, K., Cheng, D., and Qi, Y. (2025). MasRouter: Learning to route LLMs for multi-agent systems. *ACL 2025*.
+- Zhang, H., Cui, Z., Chen, J., Wang, X., Zhang, Q., Wang, Z., Wu, D., and Hu, S. (2025a). Stop overvaluing multi-agent debate: We must rethink evaluation and embrace model heterogeneity. arXiv:2502.08788.
+- Zhang, Z., Zheng, C., Wu, Y., Zhang, B., Lin, R., Yu, B., Liu, D., Zhou, J., and Lin, J. (2025b). The lessons of developing process reward models in mathematical reasoning (Qwen2.5-Math-PRM). arXiv:2501.07301.
 
 AIME 2024 and 2025 problems are from the American Invitational Mathematics Examination (Mathematical Association of America).
 
