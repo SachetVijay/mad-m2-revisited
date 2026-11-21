@@ -446,14 +446,14 @@ Everything else is unchanged: the policy family, the grid, the fitted surface, t
 
 The old test split had been looked at twice, so we ran a clean confirmation (`notes/preregistration_v3.md`).
 
-**What we froze before generating anything** (commit 1976cd5):
+**What we froze before generating anything** (commit 9a05945):
 - **Detector:** the version 2 "free + verifier" combiner, unchanged.
 - **Thresholds:** tuned separately for maths and MMLU-Pro on the 567 tuning questions, using real outcomes rather than the fitted surface.
   - **Maths:** take the top answer if its score is at least 0.7, otherwise debate.
   - **MMLU-Pro:** stop if all three agree with a score of at least 0.5, draw three fresh answers if every score is below 0.1, otherwise debate.
 - **Fresh questions:** 600 MATH and 400 MMLU-Pro questions drawn at random from the official test files, none used anywhere else in this project.
 
-**One look at the old split first.** On the old split, the frozen policy was 0.7 points behind MAD, because stopping on MMLU-Pro cost 3.5 points. The policy stayed frozen. Before any fresh output was read, we added three comparisons as an addendum (commit e43830a).
+**One look at the old split first.** On the old split, the frozen policy was 0.7 points behind MAD, because stopping on MMLU-Pro cost 3.5 points. The policy stayed frozen. Before any fresh output was read, we added three comparisons as an addendum (commit f7b79e7).
 
 **Generation.** We generated eight answers, a MAD round 2 and verifier scores for every fresh question:
 - **Lab PC:** the answers and the debate round, 215 minutes in total.
