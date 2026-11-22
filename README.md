@@ -3,7 +3,7 @@
 Course project reproducing *Multi-Agent Debate with Memory Masking* (MAD-M², ICLR 2026; `2603.20215v1.pdf`), and building on it.
 
 **Report:** [report/report.md](report/report.md) (PDF: [report/report.pdf](report/report.pdf)), with figures F1–F6 in [report/figures/](report/figures/).
-**Slides:** [report/slides/MAD-M2_project.pptx](report/slides/MAD-M2_project.pptx) (53 slides in ten parts, speaker notes included).
+**Slides:** [report/slides/MAD-M2_project.pptx](report/slides/MAD-M2_project.pptx) (30 slides: ten parts and an appendix of sources, speaker notes included).
 **Plan:** [Plan.md](Plan.md). **Pre-registration:** [notes/preregistration.md](notes/preregistration.md). **Day-by-day log:** [notes/progress.md](notes/progress.md).
 
 ## Results in one paragraph
