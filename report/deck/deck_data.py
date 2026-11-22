@@ -141,6 +141,30 @@ d["llama_det"] = {k: num(v[2]) for k, v in rows(T[0]).items()}
 F = rows(tables(R / "fullprec/fullprec.md")[0])
 d["fullprec"] = {m: {"single": num(v[1]), "sc8": num(v[2])} for m, v in F.items()}
 
+# --- E8: predicting debate (pre-registered), 9 of 12 cells scored
+keep = ("cell", "model", "task", "blind", "n", "MAD", "B", "A", "pooled", "SC-8", "Vote-R1(3)", "M2O", "B_M2O",
+        "MAD_ci", "MAD_minus_SC8", "M2O_minus_MAD")
+d["e8_rows"] = [{kk: r[kk] for kk in keep} for r in json.load(open(R / "e8/results.json"))]
+d["e8_sum"] = json.load(open(R / "e8/summary.json"))
+d["e8_explore"] = json.load(open(R / "e8/exploratory.json"))
+acc = {c: [0.0, 0.0, 0] for c in range(4)}
+for line in open(R / "e8/exploratory.md"):
+    cells = [x.strip() for x in line.strip().strip("|").split("|")]
+    if len(cells) == 8 and re.match(r"^[a-z0-9]+/[a-z_]+$", cells[0]) and cells[1].isdigit():
+        c, n = int(cells[1]), int(cells[2])
+        acc[c][0] += n * float(cells[3]); acc[c][1] += n * float(cells[4]); acc[c][2] += n
+d["e8_by_c"] = {str(c): {"meas": v[0] / v[2], "pred": v[1] / v[2], "n": v[2]} for c, v in acc.items() if v[2]}
+retro = {}
+for line in open(R / "e8/qwen7_pertask.md"):
+    cells = [x.strip() for x in line.strip().strip("|").split("|")]
+    if len(cells) == 8 and cells[0] in ("gsm8k", "math", "mmlu_pro") and cells[1].startswith("c="):
+        retro[f"{cells[0]}|{cells[1]}"] = {"n": int(cells[2]), "pred": float(cells[5].rstrip("%")), "meas": float(cells[6].rstrip("%")),
+                                          "sc8": float(cells[7].rstrip("%"))}
+d["e8_retro"] = retro
+pred = json.load(open(R / "e8/predictions.json"))
+d["e8_pending"] = {name: {"pred_B": c["pred_B"], "SC-8": c["SC-8"]} for name, c in pred["cells"].items()
+                   if name not in {r["cell"] for r in d["e8_rows"]}}
+
 out = Path(__file__).parent / "data.json"
 json.dump(d, open(out, "w"), indent=1)
 print("wrote", out, "keys:", list(d))
