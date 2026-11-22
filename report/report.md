@@ -672,6 +672,65 @@ These checks were chosen after seeing the results, so they explain rather than c
 
 All three are fixable in the model itself, and the next version should be tested on new questions before anything is claimed.
 
+### A corrected model, tested on new questions (E9, pre-registered: `notes/preregistration_e9_e10.md`)
+
+We built the three fixes into a new predictor, C, fitted only on E8 data (`madmm/e9.py`, frozen in `results/e9/predictor.json`):
+- **One agent's accuracy** comes from the same kind of surface as B, refitted on the E8 grid together with the real E8 debates, so that it is no longer too steep.
+- **Agreement.** The number of right agents among three, K, is drawn from a beta-binomial instead of three independent coin flips. Its correlation ρ, fitted per task, is 0.32 on MATH, 0.38 on MMLU-Pro and 0.56 on CSQA. ρ = 0 would be independent agents; ρ = 1 would be three copies of one agent.
+- **The vote** is right with the rate counted on E8 debates for each K. With one right agent it is right 26% of the time on MATH, 15% on MMLU-Pro and 4% on CSQA, because the two wrong agents often disagree.
+- **Prediction:** P(debate right) = Σ_k P(K = k) · P(vote right | K = k).
+
+On the E8 data it was fitted on, C misses by 0.9 points against B's 3.9, but that is not a test. The test uses 600 new questions (200 each of MATH, MMLU-Pro and CSQA), with Qwen-7B and Llama-8B on the 8 GB card. Predictions were committed from the first-round answers before any debate ran.
+
+**Results: pending** (the runs are in progress).
+
+### When should debate beat a vote? A condition from the measured surface (ours)
+
+Choi et al. (2025) and Hu et al. (2025) state conditions under which debate helps, in terms of quantities that are hard to measure. With a fitted model of how one agent reacts to what it is shown, the same question can be answered with measured numbers (`madmm/debate_theory.py`, `results/theory/debate_gain.md`).
+
+**The condition.** Take a question where each first-round answer is right with chance p. The three agents are shown c right answers, where c follows a binomial with 3 draws and chance p. Predictor C gives the chance D(c, p) that debate ends right. The first-round vote of those three answers is right with chance w3(c), counted on E8 first rounds. Then:
+
+- **Gain over the vote of 3** = Σ_c P(c) · (D(c, p) − w3(c)) = rescue − loss.
+  - **Rescue** counts questions with 0 or 1 right answers that debate fixes.
+  - **Loss** counts questions with 2 or 3 right answers that debate breaks.
+- **When agents mostly agree**, this reduces to a rule of thumb: debate pays when (1 − p) · (π(1) − w3(1)) > p · (1 − π(2)). Here π(c) is one agent's chance of ending right when shown c right answers. In words: debate pays when an agent shown one right answer among two wrong ones adopts it more often than an agent shown two right answers abandons them.
+- **The vote of 8** is modelled the same way. It is right with chance g8(n) when n of its 8 answers are right, again counted on E8 first rounds.
+
+![F8](figures/F8_debate_theory.png)
+
+**How the vote behaves** (E8 first rounds, three models):
+
+| Task | Vote of 3 right, with 0 / 1 / 2 / 3 of 3 right | Vote of 8 right, with 1 / 2 / 3 / 4 of 8 right |
+|---|---|---|
+| MATH | 0 / 28 / 99 / 100% | 8 / 62 / 86 / 99% |
+| MMLU-Pro | 0 / 17 / 100 / 100% | 0 / 13 / 55 / 87% |
+| CSQA | 0 / 15 / 100 / 100% | 0 / 2 / 29 / 86% |
+
+**Predicted gain of debate** (points; p is the chance one first-round answer is right):
+
+| Cell | Beats the vote of 3 for p in | Gain over vote of 3 at p = 0.3 / 0.5 | Beats the vote of 8 for p in | Gain over vote of 8 at p = 0.1 / 0.3 / 0.5 |
+|---|---|---|---|---|
+| Qwen-7B, MATH | 0.12–0.98 | +11.9 / +17.4 | never | −6.5 / −15.7 / −11.9 |
+| Qwen-7B, MMLU-Pro | 0.02–0.94 | +6.4 / +6.1 | 0.02–0.30 | +6.8 / +0.1 / −11.0 |
+| Qwen-7B, CSQA | 0.02–0.78 | +3.7 / +3.2 | 0.02–0.38 | +7.2 / +6.7 / −7.4 |
+| Llama-8B, MATH | 0.04–0.94 | +21.4 / +22.2 | never | −0.9 / −6.1 / −7.1 |
+| Llama-8B, MMLU-Pro | 0.02–0.78 | +8.1 / +6.4 | 0.02–0.32 | +7.9 / +1.8 / −10.7 |
+| Llama-8B, CSQA | 0.02–0.20 | −0.6 / −2.4 | 0.02–0.32 | +5.4 / +2.4 / −13.0 |
+| Phi-4-mini, MATH | 0.02–0.88 | +20.8 / +17.6 | 0.02–0.18 | +5.0 / −6.7 / −11.7 |
+| Phi-4-mini, MMLU-Pro | 0.02–0.92 | +10.7 / +11.1 | 0.02–0.36 | +7.4 / +4.3 / −6.0 |
+| Phi-4-mini, CSQA | 0.02–0.80 | +8.3 / +6.8 | 0.02–0.44 | +9.9 / +11.3 / −3.8 |
+
+**What it says.**
+- **Against the vote of its own three answers, debate wins almost everywhere.** It loses only on easy questions, and in one cell (Llama-8B on CSQA) it wins only on the hardest. The gain is largest on maths (+12 to +22 points in the middle range). With one right answer among three, the maths vote is right only 28% of the time, while the agents often adopt the right answer.
+- **Against the vote of 8, debate wins only on hard multiple-choice questions.** On MMLU-Pro and CSQA it wins while p is below about 0.3–0.44. On maths it never wins for Qwen-7B or Llama-8B, and for Phi-4-mini only below 0.18.
+- **The reason is how wrong answers spread (F8a).** Wrong maths answers are free-form numbers that rarely match each other. A right answer that appears twice among eight therefore often has the most votes, and the vote of 8 is then right 62% of the time. Wrong multiple-choice answers bunch on the same tempting option. With two right answers among eight, the vote is right only 13% of the time on MMLU-Pro and 2% on CSQA. Debate's strength is rescuing hard questions, and on maths the vote of 8 already rescues them.
+- **In the middle range (p around 0.5–0.7) the vote of 8 is predicted to win in every cell,** at worst by 7 to 17 points, because it sees eight answers and debate sees three. A question where half the answers are right almost always has a right plurality among eight, but often not among three.
+- **This explains the task split of Part 8** (Qwen-7B: debate wins on MMLU-Pro and loses on maths). It also explains why the overall gap between debate and the vote of 8 is so small (Part 9): a gain on hard questions and a loss on middling ones largely cancel. And it matches what the fresh test of Part 6 found: on maths a plain vote of 8 is as good as anything, so skip the debate; on MMLU-Pro, debate.
+
+**Check against measured data.** We binned the E8 held-out questions by p, estimated from the eight first-round answers, and compared measured debate minus the vote of 3 with the prediction. Over the 42 bins with at least 10 questions, the correlation is r = 0.63. The sign agrees in 25 of 42 bins; in 9 of the 17 that disagree, the measured gain is exactly zero. This is the data C was fitted on, so it only checks consistency. The same check on the E9 questions is out of sample and is added with the E9 results.
+
+**Limits.** The condition treats the first-round answers to a question as independent draws with one chance p. The curves at the extremes rest on few questions, and the vote rates are pooled over three models.
+
 ---
 
 ## Part 10. Conclusions, what it took, and what comes next
