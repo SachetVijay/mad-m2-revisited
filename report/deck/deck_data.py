@@ -168,7 +168,17 @@ pred = json.load(open(R / "e8/predictions.json"))
 d["e8_pending"] = {name: {"pred_B": c["pred_B"], "SC-8": c["SC-8"]} for name, c in pred["cells"].items()
                    if name not in {r["cell"] for r in d["e8_rows"]}}
 
-out = Path(__file__).parent / "data.json"
+# --- theory: when debate should beat a vote (predictor C, fitted on E8)
+th = json.load(open(R / "theory/debate_gain.json"))
+ps = [r["p"] for r in th["cells"]["qwen7/math"]["curve"]]
+idx = [i for i, p in enumerate(ps) if abs(round(p * 50) % 5) == 0]  # p = 0.1, 0.2, ..., 0.9 (and near the ends)
+d["theory"] = {"g8": th["g8"], "w3": th["w3"], "p": [round(ps[i], 2) for i in idx],
+               "gain8": {t: [round(100 * sum(th["cells"][f"{m}/{t}"]["curve"][i]["gain8"] for m in ("qwen7", "llama8", "phi4")) / 3, 1)
+                             for i in idx] for t in ("math", "mmlu_pro", "csqa")},
+               "range8": {c: v["positive_range_sc8"] for c, v in th["cells"].items()},
+               "e8_agreement": th.get("e8_agreement")}
+
+out =Path(__file__).parent / "data.json"
 json.dump(d, open(out, "w"), indent=1)
 print("wrote", out, "keys:", list(d))
 

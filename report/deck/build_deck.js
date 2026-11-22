@@ -77,6 +77,7 @@ const SRC = {
   "Skip on maths, debate on MMLU-Pro: confirmed fresh": "Verifier: Zhang et al. (2025b) · frozen tests: notes/preregistration_v3.md · by task type: Kaesberg et al. (2025)",
   "Predicting debate: a hint from old questions, then a frozen test": "Song et al. (2025) · CommonsenseQA: Talmor et al. (2019) · Phi-4-mini: Abouelenin et al. (2025)",
   "Close predictions, but not close enough to pick debate or voting": "Kaesberg et al. (2025); Choi et al. (2025); Hu et al. (2025) · post hoc: results/e8/exploratory.md",
+  "Debate beats a vote of 8 only where wrong answers bunch": "Conditions for debate: Choi et al. (2025); Hu et al. (2025) · results/theory/debate_gain.md",
   "Limitations and next steps": "Sources for each next step are in the last column and on the reference slides",
   "How debate works, and what MAD-M² changes": "Debate: Du et al. (2024). MAD-M²: Tian et al. (2026).",
   "The paper's claim, and what we checked first": "Assumption 2.1 and Table 1: Tian et al. (2026).",
@@ -966,6 +967,45 @@ const E8 = D.e8_rows, E8S = D.e8_sum;
   card(s, 7.5, 4.25, 5.2, 2.35, { name: "callout" });
   text(s, "Mixed: one first answer each from Qwen-7B, Llama-8B and Phi-4-mini, shown in a random order; each model answers " +
     "again and the three vote. Accuracy %, 200 questions per task.", 7.75, 4.4, 4.7, 2.1, { fontSize: 14, color: HX.slate });
+}
+{
+  const s = content("Debate beats a vote of 8 only where wrong answers bunch", "Part 9 · Question 6",
+    "A condition from the measured surface, with no new runs. For a question where each first answer is right with chance p, " +
+    "the three agents see a binomial number of right answers, and the corrected model says how often debate then ends right. " +
+    "Comparing that with how the vote behaves gives the gain of debate at every difficulty. Left: wrong maths answers are " +
+    "free-form numbers that rarely match, so two right answers out of eight already win the vote 62 percent of the time. " +
+    "Wrong multiple-choice answers bunch on the same tempting option, so two right out of eight win only 13 percent on " +
+    "MMLU-Pro and 2 percent on CommonsenseQA. Right: debate's strength is rescuing hard questions. On maths the vote of eight " +
+    "already does that, so debate never comes out ahead; on multiple choice it wins on the hardest questions and loses in the " +
+    "middle, where eight answers beat three. This explains the task split of Part 8 and why the overall gap is small. " +
+    "On the E8 questions, binned by difficulty, prediction and measurement correlate at 0.63, but that is the data the model " +
+    "was fitted on; the out-of-sample check comes with the new runs.");
+  const T = D.theory, tasks = ["math", "mmlu_pro", "csqa"], TC = ["2E86AB", HX.coral, HX.amber];
+  head(s, "How the vote of 8 behaves", 0.6, 1.6, 6.0);
+  const ns = [...Array(9).keys()].map(String);
+  s.addChart(pres.charts.LINE, tasks.map(t => ({ name: TASKN[t], labels: ns, values: T.g8[t].map(v => Math.round(100 * v)) })),
+    Object.assign({}, AX, { x: 0.6, y: 1.95, w: 6.0, h: 3.45, chartColors: TC, lineSize: 2.5, lineDataSymbol: "circle",
+      lineDataSymbolSize: 7, showValue: false, showLegend: true, legendPos: "b", valAxisMinVal: 0, valAxisMaxVal: 100,
+      valAxisMajorUnit: 25, valAxisLineShow: false, showCatAxisTitle: true, catAxisTitle: "right answers among the 8 first answers",
+      showValAxisTitle: true, valAxisTitle: "vote of 8 right, %", objectName: "vote behaviour chart",
+      altText: "Chance the vote of 8 is right by number of right answers, per task" }));
+  head(s, "Predicted debate minus vote of 8", 6.9, 1.6, 5.8);
+  s.addChart(pres.charts.LINE, tasks.map(t => ({ name: TASKN[t], labels: T.p.map(p => p.toFixed(1)), values: T.gain8[t] })),
+    Object.assign({}, AX, { x: 6.9, y: 1.95, w: 5.8, h: 3.45, chartColors: TC, lineSize: 2.5, lineDataSymbol: "none",
+      showValue: false, showLegend: true, legendPos: "b", valAxisMinVal: -15, valAxisMaxVal: 15, valAxisMajorUnit: 5,
+      valAxisLineShow: false, catAxisLabelPos: "low", showCatAxisTitle: true, catAxisTitle: "p, chance one first answer is right (hard → easy)",
+      showValAxisTitle: true, valAxisTitle: "points (mean of 3 models)", objectName: "gain chart",
+      altText: "Predicted gain of debate over the vote of 8 by difficulty, per task" }));
+  const pct = (t, n) => `${Math.round(100 * T.g8[t][n])}%`;
+  const cards = [["Maths: wrong answers scatter", `2 right of 8 already win the vote ${pct("math", 2)} of the time, so the vote rescues hard questions itself. Debate never wins for Qwen or Llama.`, "2E86AB"],
+    ["Multiple choice: wrong answers bunch", `2 right of 8 win only ${pct("mmlu_pro", 2)} (MMLU-Pro) and ${pct("csqa", 2)} (CSQA). Debate wins while p is below about 0.3–0.44.`, HX.coral],
+    ["In the middle, eight beat three", "Around p = 0.5–0.7 the vote of 8 wins in every cell, so gains and losses cancel overall: Part 8's task split, explained.", HX.slate]];
+  cards.forEach(([h, b, c], i) => {
+    const x = 0.6 + i * 4.07;
+    card(s, x, 5.55, 3.9, 1.3, { name: "takeaway card" });
+    text(s, h, x + 0.15, 5.62, 3.6, 0.3, { fontSize: 13, bold: true, color: c });
+    text(s, b, x + 0.15, 5.95, 3.6, 0.88, { fontSize: 11, color: HX.slate });
+  });
 }
 // ================================================================= part 10
 section(10, "Wrap-up", "What we found, what it took, and what stronger results would need", "Part ten: wrap-up.");
