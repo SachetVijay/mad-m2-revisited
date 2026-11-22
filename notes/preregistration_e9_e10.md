@@ -107,3 +107,24 @@ These are committed before any E9 first-round answer or any E9 or E10 debate. SH
 | `results/e5/prm.jsonl` | `15953875a480e30f` |
 
 E9's per-question predictions (`results/e9/predictions.json`) will be added to this note with their hash once the first-round answers exist, before any E9 debate is run.
+
+## Addendum: E9 predictions (added 2026-11-23, after the first rounds and before any E9 debate)
+
+The first-round answers of both models are in (600 questions each, all with eight answers; 2 Qwen and 187 Llama answers reached the 4,096-token cap). The predictions below were computed from them with the frozen predictor and committed before any E9 debate was generated.
+
+| File | SHA-256 |
+|---|---|
+| `results/e9/predictions.json` | `fbdc74c02027eeb9` |
+| `results/e9/out/qwen7/pool.jsonl` (not in git) | `734fbe080267724e` |
+| `results/e9/out/llama8/pool.jsonl` (not in git) | `d581e62b108f10a3` |
+
+| Cell | Vote of 3 (no change) | Vote of 8 | Predicted debate, C | Predicted debate, B | B per agent |
+|---|---|---|---|---|---|
+| Qwen-7B, MATH | 56.5 | 62.0 | 60.2 | 57.9 | 57.8 |
+| Qwen-7B, MMLU-Pro | 48.0 | 51.0 | 49.8 | 49.8 | 51.4 |
+| Qwen-7B, CSQA | 75.0 | 77.5 | 75.5 | 80.2 | 80.0 |
+| Llama-8B, MATH | 25.5 | 38.5 | 35.1 | 28.0 | 29.7 |
+| Llama-8B, MMLU-Pro | 33.0 | 37.5 | 36.0 | 31.0 | 32.8 |
+| Llama-8B, CSQA | 69.5 | 72.5 | 68.5 | 70.8 | 70.8 |
+
+C predicts debate below the vote of 8 in all six cells, so the H4 router reduces to "always vote" here.
