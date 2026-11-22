@@ -1,4 +1,4 @@
-"""Report figures F1-F6 in one style (validated categorical palette, single-hue sequential ramp, direct labels).
+"""Report figures F1-F7 in one style (validated categorical palette, single-hue sequential ramp, direct labels).
 
 python -m madmm.figures <out_dir>
 """
@@ -260,9 +260,51 @@ def f6(out):
     fig.tight_layout(rect=(0, 0.06, 1, 1)); fig.savefig(out / "F6_jee_abstain.png", dpi=180)
 
 
+# --------------------------------------------------------------------------- F7 E8 predicted vs measured
+def f7(out):
+    rows = json.load(open(ROOT / "results/e8/results.json"))
+    TASKC = {"math": BLUE, "mmlu_pro": ORANGE, "csqa": AQUA}; TASKN = {"math": "MATH", "mmlu_pro": "MMLU-Pro", "csqa": "CSQA"}
+    MARK = {"qwen7": "o", "llama8": "s", "phi4": "^"}; MODN = {"qwen7": "Qwen-7B", "llama8": "Llama-8B", "phi4": "Phi-4-mini"}
+    fig, (a1, a2) = plt.subplots(1, 2, figsize=(10.2, 4.3))
+    lo, hi = 20, 90
+    a1.plot([lo, hi], [lo, hi], color=GRAY, lw=1, ls="--", zorder=1)
+    a1.text(hi - 1, hi - 4, "prediction = result", color=INK2, fontsize=7.5, ha="right")
+    for r in rows:
+        x, y = 100 * r["B"], 100 * r["MAD"]
+        a1.scatter(x, y, s=46, marker=MARK[r["model"]], color=TASKC[r["task"]], edgecolor="white", lw=0.6, zorder=3,
+                   alpha=1 if r["blind"] else 0.45)
+    for t, c in TASKC.items():
+        a1.scatter([], [], color=c, marker="o", label=TASKN[t])
+    for m, mk in MARK.items():
+        a1.scatter([], [], color=GRAY, marker=mk, label=MODN[m])
+    a1.legend(loc="upper left", fontsize=7.5, ncol=2, handletextpad=0.3, columnspacing=0.8)
+    a1.set_xlim(lo, hi); a1.set_ylim(lo, hi); a1.set_aspect("equal")
+    a1.set_xlabel("predicted debate accuracy, % (frozen, surface B)"); a1.set_ylabel("measured debate accuracy, %")
+    titled(a1, "F7a. Predicted vs measured debate, 9 cells", "200 held-out questions each; faded = Qwen-7B cells known in advance")
+    # per-agent accuracy by c, pooled over the 9 cells (weighted by questions)
+    txt = open(ROOT / "results/e8/exploratory.md").read()
+    acc = {c: [0.0, 0.0, 0] for c in range(4)}
+    for line in txt.splitlines():
+        cells = [x.strip() for x in line.strip("|").split("|")]
+        if len(cells) == 8 and re.match(r"^[a-z0-9]+/[a-z_]+$", cells[0]) and cells[1].isdigit():
+            c, n = int(cells[1]), int(cells[2])
+            acc[c][0] += n * float(cells[3]); acc[c][1] += n * float(cells[4]); acc[c][2] += n
+    cs = [c for c in range(4) if acc[c][2]]
+    meas = [acc[c][0] / acc[c][2] for c in cs]; pred = [acc[c][1] / acc[c][2] for c in cs]
+    a2.plot(cs, pred, color=GRAY, marker="o", label="predicted (surface B)")
+    a2.plot(cs, meas, color=BLUE, marker="o", label="measured")
+    for c, m_, p_ in zip(cs, meas, pred):
+        a2.annotate(f"{m_:.0f}", (c, m_), textcoords="offset points", xytext=(-14 if c else 8, 4), color=BLUE, fontsize=8, weight="bold")
+        a2.annotate(f"{p_:.0f}", (c, p_), textcoords="offset points", xytext=(8, -10), color=INK2, fontsize=8)
+    a2.set_xticks(cs); a2.set_xlabel("right answers among the three first-round answers"); a2.set_ylabel("one round-2 agent right, %")
+    a2.set_ylim(0, 105); a2.legend(loc="upper left", fontsize=8)
+    titled(a2, "F7b. One agent's accuracy in round 2", "Pooled over the 9 cells. The surface is too steep: it underrates rescue and overrates keeping")
+    fig.tight_layout(); fig.savefig(out / "F7_e8_predictions.png", dpi=180)
+
+
 def main(out):
     out = Path(out); out.mkdir(parents=True, exist_ok=True)
-    for f in (f1, f2, f3, f4, f5, f6):
+    for f in (f1, f2, f3, f4, f5, f6, f7):
         f(out); plt.close("all"); print("wrote", f.__name__)
 
 
