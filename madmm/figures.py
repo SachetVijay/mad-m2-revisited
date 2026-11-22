@@ -302,9 +302,40 @@ def f7(out):
     fig.tight_layout(); fig.savefig(out / "F7_e8_predictions.png", dpi=180)
 
 
+# --------------------------------------------------------------------------- F8 when debate beats the vote of 8
+def f8(out):
+    th = json.load(open(ROOT / "results/theory/debate_gain.json"))
+    TASKC = {"math": BLUE, "mmlu_pro": ORANGE, "csqa": AQUA}; TASKN = {"math": "MATH", "mmlu_pro": "MMLU-Pro", "csqa": "CSQA"}
+    fig, (a1, a2) = plt.subplots(1, 2, figsize=(10.2, 4.1))
+    ns = np.arange(9)
+    for d, c in TASKC.items():
+        a1.plot(ns, 100 * np.array(th["g8"][d]), color=c, marker="o", ms=4, label=TASKN[d])
+    a1.legend(loc="lower right", fontsize=8)
+    a1.text(4.4, 78, "With 2 of 8 right, the vote is right:\n" + "\n".join(f"{TASKN[d]} {100 * th['g8'][d][2]:.0f}%" for d in TASKC),
+            fontsize=7.5, color=INK2, va="top")
+    a1.set_xticks(ns); a1.set_ylim(-3, 108); a1.set_xlabel("right answers among the 8 first-round answers")
+    a1.set_ylabel("vote of 8 right, %")
+    titled(a1, "F8a. How the vote of 8 behaves", "E8 first rounds, 3 models. Wrong maths answers scatter, so 2 right of 8 often win")
+    for d, c in TASKC.items():
+        curves = [th["cells"][f"{m}/{d}"]["curve"] for m in ("qwen7", "llama8", "phi4")]
+        p = np.array([r["p"] for r in curves[0]])
+        for cv in curves:
+            a2.plot(p, [100 * r["gain8"] for r in cv], color=c, lw=0.8, alpha=0.35)
+        mean = np.mean([[100 * r["gain8"] for r in cv] for cv in curves], 0)
+        a2.plot(p, mean, color=c, lw=2.2)
+        a2.plot([], [], color=c, lw=2.2, label=TASKN[d])
+    a2.legend(loc="upper right", fontsize=8)
+    a2.axhline(0, color=INK2, lw=0.9)
+    a2.text(0.6, 0.8, "debate better", ha="center", fontsize=7.5, color=INK2); a2.text(0.6, -2.4, "vote of 8 better", ha="center", fontsize=7.5, color=INK2)
+    a2.set_xlim(0, 1); a2.set_xlabel("p, the chance one first-round answer is right (hard → easy)")
+    a2.set_ylabel("debate minus vote of 8, points (predicted)")
+    titled(a2, "F8b. Where debate beats the vote of 8", "Predictor C, fitted on E8. Thin: one model; thick: mean of three")
+    fig.tight_layout(); fig.savefig(out / "F8_debate_theory.png", dpi=180)
+
+
 def main(out):
     out = Path(out); out.mkdir(parents=True, exist_ok=True)
-    for f in (f1, f2, f3, f4, f5, f6, f7):
+    for f in (f1, f2, f3, f4, f5, f6, f7, f8):
         f(out); plt.close("all"); print("wrote", f.__name__)
 
 
