@@ -40,6 +40,7 @@ marker = glob.glob("/kaggle/input/**/run_config.json", recursive=True)
 assert marker, "run_config.json not found under /kaggle/input"
 CODE = os.path.dirname(marker[0])
 CFG = json.load(open(os.path.join(CODE, "run_config_3b.json")))  # session 3b: Qwen-32B held-out round 2
+CFG["model"] = "Qwen/Qwen2.5-7B-Instruct-AWQ"  # smoke test runs on one GPU; the 32B model does not fit there
 log("code dir:", CODE, "| config:", json.dumps({k: v for k, v in CFG.items() if k != "tasks"}))
 shutil.copytree(CODE, f"{TMP}/code", dirs_exist_ok=True)
 CODE = f"{TMP}/code"
