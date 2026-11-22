@@ -442,11 +442,14 @@ def evaluate():
     meas = {m: measured(m, its) for m in MODELS}
     L = ["# E8 results: predictions (written beforehand) vs measured", ""]
     summ = {"H1": {}, "H5": {}}
+    not_run = []
     rows, cells = [], preds["cells"]
     for name, c in cells.items():
         m = c["model"]; ks = sorted(c["per_q"]); M = meas[m]
         miss = [k for k in ks if k not in M.get("mad", {})]
         ks = [k for k in ks if k not in miss]
+        if not ks:  # no held-out run for this cell yet (deviation: reported as not run, excluded from H1-H6)
+            not_run.append(name); continue
         mad = np.array([M["mad"][k] for k in ks]); pq = c["per_q"]
         m2o = np.array([M.get("m2o", {}).get(k, np.nan) for k in ks])
         r = {"cell": name, "model": m, "task": c["task"], "blind": c["blind"], "n": len(ks), "missing": len(miss),
@@ -468,6 +471,9 @@ def evaluate():
                  f"{100*r['Vote-R1(3)']:.1f} | {100*r['SC-8']:.1f} | {100*r['MAD_minus_SC8'][0]:+.1f} [{100*r['MAD_minus_SC8'][1]:+.1f}, "
                  f"{100*r['MAD_minus_SC8'][2]:+.1f}] | {100*(r['B']-r['SC-8']):+.1f} |")
     blind = [r for r in rows if r["blind"]]
+    summ["not_run"] = not_run
+    if not_run:
+        L += ["", f"Cells without held-out runs (not scored; excluded from every test below): {', '.join(not_run)}."]
     # H1: mean absolute error over blind cells, with a bootstrap over questions within cells
     def mae(key, rs, idx=None):
         return np.mean([abs((r["mad_q"][idx[j]].mean() if idx else r["MAD"]) - r[key]) for j, r in enumerate(rs)])

@@ -98,3 +98,9 @@ Committed together in one commit, before any held-out debate, masked debate or m
 The Kaggle copies of the held-out job files (`kaggle/code_ds/jobs/`) are byte-identical to these.
 
 **Fit-grid completeness.** Every grid request has a record for all four models. The Llama grid has 2,330 records: 576 requests were done on both machines and the lab copy was kept. 28 Llama grid contexts were longer than the 8,192-token limit and were skipped, so they have no rows.
+
+## Deviations (added 2026-11-22, after the freeze, before any held-out result was scored)
+
+1. **Qwen-32B held-out runs not yet done.** The first Kaggle session for them failed at its startup check, because the check loaded the 32B model on one GPU. The weekly Kaggle GPU quota then ran out. The three Qwen-32B cells are reported as "not run" and left out of H1–H6, so H1 covers 7 blind cells instead of 10. They will be run, and scored with the same frozen predictions, when the quota resets.
+2. **Qwen-7B mixed-model answers split across machines.** Kaggle produced 384 of the 600 before its time budget ran out. The other 216 were run on the lab PC with the same model, prompts, sampling and 16,384-token context.
+3. **The evaluation code** now skips a cell that has no held-out records, rather than failing on it.
