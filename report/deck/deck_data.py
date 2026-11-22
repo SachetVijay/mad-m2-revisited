@@ -141,6 +141,9 @@ d["llama_det"] = {k: num(v[2]) for k, v in rows(T[0]).items()}
 F = rows(tables(R / "fullprec/fullprec.md")[0])
 d["fullprec"] = {m: {"single": num(v[1]), "sc8": num(v[2])} for m, v in F.items()}
 
+# --- debate minus vote of 8, per dataset (full Qwen run and Llama run)
+d["dvv"] = json.load(open(R / "main/debate_vs_vote.json"))
+
 # --- E8: predicting debate (pre-registered), 9 of 12 cells scored
 keep = ("cell", "model", "task", "blind", "n", "MAD", "B", "A", "pooled", "SC-8", "Vote-R1(3)", "M2O", "B_M2O",
         "MAD_ci", "MAD_minus_SC8", "M2O_minus_MAD")
