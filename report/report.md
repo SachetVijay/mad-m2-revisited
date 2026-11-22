@@ -31,6 +31,13 @@ MAD-M² ("Multi-Agent Debate with Memory Masking", Tian et al., 2026) changes mu
      - **The rule this suggests works.** Skipping debate on confident maths answers and always debating on MMLU-Pro beats debate by 1.3 points (Holm p = 0.03).
    - **Against earlier "debate only when needed" methods.** Deciding per question whether to debate is not new (Eo et al., 2025; Fan et al., 2026). At the same cost, the cheap version beats a DOWN-style confidence gate by 2.7 points (p < 0.001) and early-stopping self-consistency by 1.5 points (p = 0.01). A simple rule, "stop if the three agents agree", comes close: our cheap version is only 0.7 points ahead (not significant), with 18% fewer tokens.
 
+5. **Can we predict how a debate will go? Partly.** We fitted the response surface for three more models (Llama-3.1-8B, Phi-4-mini, Qwen2.5-32B) and a new task (CommonsenseQA), wrote down predictions for 12 model-and-task cells, and only then ran the debates (Part 7). Nine cells have run so far; the Qwen-32B runs wait for compute.
+   - **Accuracy.** The surface predicts debate accuracy on new questions to within 4.4 points on average, against 6.6 for assuming debate changes nothing. Its extra detail did not beat the simpler original grid.
+   - **Not yet a decision tool.** It could not tell where debate beats a vote of 8 (correlation 0.25), partly because debate and voting never differed significantly in these cells.
+   - **Our own explanation failed.** We expected debate to beat the surface on multiple choice ("recognising" a right answer). It did not; the biggest misses were on maths.
+   - **Masking failed again** on all 9 cells, across three model families.
+   - **Why the predictions miss (exploratory).** The three agents tend to end on the same answer rather than voting independently; allowing for that cuts the error to 3.3 points.
+
 Part 1 lists which parts of this work come from earlier papers and which are ours.
 
 ---
@@ -104,6 +111,8 @@ We asked four questions:
 8. **Masking under attack.** The planted-answer test of masking, and a receiver-scored M²(O) variant (Part 6).
 9. **Detector-based skipping on JEE.** Compared with the JEEBench authors' rule (Part 6).
 10. **Moving the detector to another model.** Label-free, by matching score distributions across models (Part 6).
+11. **A pre-registered prediction test of the response surface.** Predictions for plain debate, the paper's masking and mixed-model debate, written down before the debates were run, on four models and three tasks (Part 7). The question of when debate beats voting comes from earlier work (Kaesberg et al., 2025; Choi et al., 2025; Hu et al., 2025); predicting it from a measured surface, and the test, are ours.
+12. **Why the predictions miss.** The finding that round-2 agents do not answer independently, and its effect on predicted debate accuracy (Part 7, exploratory).
 
 ---
 
@@ -115,12 +124,13 @@ We asked four questions:
 |---|---|
 | Main model | Qwen2.5-7B-Instruct (Yang et al., 2024), 4-bit AWQ (Lin et al., 2024) |
 | Second model | Llama-3.1-8B-Instruct (Grattafiori et al., 2024), 4-bit AWQ (499 test questions) |
+| Part 7 models | Qwen2.5-7B, Llama-3.1-8B, Phi-4-mini-instruct (Abouelenin et al., 2025, fp16) and Qwen2.5-32B-Instruct (4-bit AWQ) |
 | Verifier | Qwen2.5-Math-PRM-7B (Zhang et al., 2025b), maths only |
 | Sampling | temperature 1.0, top-p 1.0, up to 4,096 output tokens |
-| Questions | GSM8K 1,319 · MATH 488 · MMLU-Pro 1,000 · AIME 24/25 60 · JEEBench 515 (sources in Part 1) |
+| Questions | GSM8K 1,319 · MATH 488 · MMLU-Pro 1,000 · AIME 24/25 60 · JEEBench 515 (sources in Part 1). Part 5 adds 1,000 fresh MATH and MMLU-Pro questions; Part 7 adds 350 per task from MATH, MMLU-Pro and CommonsenseQA (dev split; Talmor et al., 2019) |
 | Split | 567 questions for tuning, 2,300 for testing (hash split, fixed in advance) |
 | Code | the official repository's prompts, answer parser and grader, unchanged; generation with vLLM (Kwon et al., 2023) |
-| Compute | Kaggle 2× T4, five sessions, 22 hours in total; a lab PC with an RTX 3050 (8 GB) |
+| Compute | Kaggle 2× T4, 11 sessions, about 52 hours in total; a lab PC with an RTX 3050 (8 GB); run times in the appendix |
 
 We wrote down the hypotheses and the main comparisons before any test-split run (`notes/preregistration.md`).
 
@@ -563,7 +573,89 @@ M²(S) − MAD is +2.7 points [+0.2, +5.2] (p = 0.04 before correction, 28 vs 14
 
 ---
 
-## Part 7. Conclusions, limitations and next steps
+## Part 7. When is debate worth it? A pre-registered prediction test (E8)
+
+Part 5 ended with a split: debate is worth more than voting on MMLU-Pro and less on maths. Kaesberg et al. (2025) report the same split between knowledge and reasoning tasks. Choi et al. (2025) and Hu et al. (2025) give conditions under which debate beats the first-round vote. This part asks whether our response surface (Part 4) can say *in advance*, for a model and a task, how a debate will go. We test that on models and a task the surface has never seen.
+
+### What first suggested it: debate recovers more on multiple choice than the surface predicts
+
+Looking back at the Qwen-7B runs on the old test split, we fitted one surface per task instead of one for all three (`results/e8/qwen7_pertask.md`).
+
+| Task | Pull of one right answer (logit) | Push of one wrong answer (logit) | Measured MAD | Predicted, one surface for all | Predicted, per-task surface |
+|---|---|---|---|---|---|
+| GSM8K | 3.35 | 0.05 | 91.3 | 88.5 | 92.7 |
+| MATH | 1.71 | 0.44 | 55.7 | 60.2 | 56.8 |
+| MMLU-Pro | 1.95 | 0.61 | 53.7 | 55.2 | 48.9 |
+
+Per-task surfaces fix GSM8K and MATH but make MMLU-Pro worse. The miss is in one place: hard MMLU-Pro questions (at most 2 of 8 first-round answers right).
+- With one right answer among the three agents, debate gets 46% right; the surface predicts 17%, and the vote of 8 gets 3%.
+- With no right answer, debate still gets 10%; the surface predicts 1%.
+
+On multiple choice an agent can recognise a right answer it could not produce, and can even reach one nobody proposed by ruling options out. Our original grid never tested this: hard questions were only ever shown (1, 0), (0, 1) and (1, 1), never one right answer next to two wrong ones. Song et al. (2025) describe the general idea, that checking an answer can be easier than producing it, and that the size of that gap depends on the task.
+
+This was a finding on data we had already looked at, so we turned it into a prediction test with new models, a new task and new questions, fixed in advance.
+
+### Design (pre-registered: `notes/preregistration_e8.md`)
+
+- **Models:** Qwen2.5-7B, Llama-3.1-8B, Phi-4-mini (Abouelenin et al., 2025) and Qwen2.5-32B, the last two new to this project.
+- **Tasks:** MATH, MMLU-Pro and CommonsenseQA (Talmor et al., 2019), the last new to this project.
+- **Questions:** per task, 150 to fit the surface and 200 held out, none used elsewhere in the project. MATH and MMLU-Pro held-out questions are a subset of the fresh questions from Part 5.
+- **The full grid.** On every fit question, the agent is shown every mix of c right and e wrong answers (c + e = 1 to 3) that its eight first-round answers allow, two samples each.
+- **Two surfaces per model and task.** A uses only the cells our original grid used. B uses the full grid, and picks its form (with or without difficulty interactions) by cross-validation on the fit rows.
+- **What is predicted, from first-round answers only:** plain debate, the paper's objective mask M²(O), and a mixed debate where Qwen-7B, Llama-8B and Phi-4-mini each see one first-round answer from each model.
+- **Blind cells:** 10 of 12. The two exceptions are Qwen-7B on MATH and MMLU-Pro, whose debate results on these questions were known from Part 5.
+- **Frozen:** predictions, code and question lists were committed (commit `4c56909`) before any held-out debate was run.
+
+### Results (9 of 12 cells; Qwen-32B pending)
+
+The three Qwen-32B cells have not run yet: the Kaggle session failed at its startup check and the weekly GPU quota then ran out. Their predictions are frozen in the same commit as the rest, and they will be scored when the quota resets. Everything below uses the 9 cells that ran: 7 blind, plus the 2 Qwen-7B cells we knew in advance. Every cell has all 200 held-out questions.
+
+![F7](figures/F7_e8_predictions.png)
+
+**Debate accuracy, predicted vs measured** (accuracy %, 200 questions per cell):
+
+| Cell | Measured debate [95% CI] | Predicted, B [90%] | Predicted, A | Vote of first 3 | Vote of 8 | Debate − vote of 8 [95% CI] |
+|---|---|---|---|---|---|---|
+| Qwen-7B, MATH (known) | 62.5 [55.5, 69.0] | 60.1 [58.2, 62.1] | 62.8 | 58.5 | 65.0 | −2.5 [−7.0, +2.0] |
+| Qwen-7B, MMLU-Pro (known) | 45.5 [38.5, 52.5] | 44.1 [42.4, 45.9] | 41.8 | 39.5 | 41.0 | +4.5 [−0.5, +9.5] |
+| Qwen-7B, CSQA | 79.5 [74.0, 85.0] | 82.7 [80.8, 84.9] | 81.6 | 79.0 | 80.0 | −0.5 [−4.5, +3.5] |
+| Llama-8B, MATH | 38.5 [31.5, 45.5] | 29.3 [27.4, 31.8] | 32.0 | 24.0 | 39.0 | −0.5 [−6.0, +5.0] |
+| Llama-8B, MMLU-Pro | 34.5 [28.0, 41.0] | 28.3 [26.7, 30.5] | 26.9 | 28.0 | 35.0 | −0.5 [−6.0, +5.0] |
+| Llama-8B, CSQA | 74.0 [68.0, 80.0] | 75.8 [74.5, 77.4] | 76.3 | 75.5 | 77.0 | −3.0 [−7.5, +1.5] |
+| Phi-4-mini, MATH | 47.0 [40.0, 54.0] | 38.7 [36.2, 41.2] | 34.3 | 31.5 | 46.5 | +0.5 [−5.5, +6.5] |
+| Phi-4-mini, MMLU-Pro | 42.5 [35.5, 49.5] | 40.8 [38.4, 43.8] | 41.8 | 36.0 | 38.0 | +4.5 [−1.0, +10.0] |
+| Phi-4-mini, CSQA | 67.5 [61.0, 74.0] | 68.1 [65.7, 70.2] | 66.7 | 66.0 | 71.5 | −4.0 [−9.0, +1.0] |
+
+**The pre-registered tests:**
+
+| Hypothesis | What we expected | What happened | Verdict |
+|---|---|---|---|
+| H1 (primary) | B predicts debate better than A, the transferred Qwen surface, and "no change" | Mean error 4.4 points for B. Better than "no change" (6.6; difference +2.1 [+0.8, +3.3]). Not clearly better than A (4.7; +0.3 [−0.1, +0.9]) or the transferred Qwen surface (4.9; +0.0 [−2.2, +2.2]). | partly |
+| H2 | Debate beats the surface by more on multiple choice than on MATH (recognition) | The opposite: 0 of 3 models. The biggest misses are on MATH (Llama +6.5, Phi +12.7 points with surface A). | rejected |
+| H3 | The full grid shrinks the multiple-choice misses | 2.9 → 2.5 points | barely |
+| H4 | The sign of M²(O) − debate can be predicted | Right in 5 of 7 blind cells. Predicted M²(O) accuracy is off by 3.3 points on average. | yes |
+| H5 | Mixed-model debate is at least as good as the best single model (Zhang et al., 2025a) | It beats the vote of its own three first answers on every task, but loses to Qwen-7B's own debate on MATH (−9.5 [−15.5, −4.0]); MMLU-Pro −3.0 [−9.0, +3.5]; CSQA +1.5 [−2.5, +6.0]. | no, on MATH |
+| H6 | The surface tells when debate beats the vote of 8 | Correlation 0.25; sign right in 5 of 7. A router that follows it scores 55.9%, against 54.8% for always debating and 55.3% for always voting. | no |
+
+**What this says.**
+- **The surface is a usable forecaster, but not yet a decision tool.** Fitted on 150 questions per cell, it predicts debate accuracy on new questions to within about 4 points, against 7 points for assuming debate changes nothing. That is not enough to tell debate from a vote: in these 9 cells, debate and the vote of 8 never differ significantly (−4.0 to +4.5 points), so there is little to predict.
+- **Recognition was the wrong explanation.** The retrospective MMLU-Pro miss did not generalise. The misses are largest on MATH, for the two weaker models.
+- **Masking failed again.** Across three model families and a task new to the project, M²(O) never beats plain debate significantly (−4.0 to +1.0 points). This is the strongest support in this report for the Part 3 finding.
+- **Mixing models.** Debate among three different small models does better than voting their first answers, but on MATH it is worse than letting the strongest of the three debate with itself.
+
+### Where the predictions go wrong (exploratory, after scoring)
+
+These checks were chosen after seeing the results, so they explain rather than confirm (`results/e8/exploratory.md`).
+
+1. **The three agents do not answer independently.** The prediction takes one agent's chance of being right and assumes three agents vote independently. That makes debate more decisive than it is. In fact, after reading the same three answers, the agents usually end up on the same answer, so debate accuracy tracks one agent's accuracy. With two right answers shown, one Llama agent is right 84% of the time on MATH; independent voting would give 94%; debate gets 88%. Dropping the majority step lowers the mean error from 4.4 to 3.3 points.
+2. **The surface is too steep on new questions** (F7b). Over the 9 cells, it predicts that one right answer among three lifts an agent to 41% (measured 45%), and two right answers to 90% (measured 82%). Agents rescue a little more, and keep a right majority less often, than the fit questions suggested.
+3. **Debate's vote can be right with only one right agent.** When the two wrong agents disagree, the vote can still land on the right answer. This adds up to 4.5 points (Llama, MATH) that the pre-registered formula counts as wrong.
+
+All three are fixable in the model itself, and the next version should be tested on new questions before anything is claimed.
+
+---
+
+## Part 8. Conclusions, limitations and next steps
 
 ### What we found
 
@@ -572,10 +664,12 @@ M²(S) − MAD is +2.7 points [+0.2, +5.2] (p = 0.04 before correction, 28 vs 14
 3. **Detector quality.** Masking only pays with a detector that hides wrong answers about 25 points more often than right ones. The paper's signals are far from that; agreement, program checks and a maths verifier come close.
 4. **Our method.** A good detector is better used to decide whether to debate. Select-or-Debate beats both MAD-M² variants by about 2 points, ties plain debate, and in its cheap form does so with 40% fewer tokens. At equal cost it also beats a DOWN-style confidence gate and early-stopping self-consistency. The idea of debating only when needed is not ours (Eo et al., 2025; Fan et al., 2026); our part is the specific policy and the evidence for it.
 5. **Where debate is worth it depends on the task.** On maths, voting beats debate and skipping debate pays. On MMLU-Pro, debate beats voting by about 5 points. Kaesberg et al. (2025) reported the same split between reasoning and knowledge tasks; we confirm it on 1,000 fresh questions in a pre-registered test. Our single pre-registered policy did not beat debate overall (+0.7, p = 0.4). The rule "skip on confident maths, always debate on MMLU-Pro" did (+1.3, Holm p = 0.03).
+6. **Predicting debate.** A response surface measured on 150 questions predicts debate accuracy on new questions, for new models and a new task, to within about 4 points (pre-registered test, 9 of 12 cells). It does not yet say when debate beats voting, and our own "recognition" explanation was rejected. Masking failed in all 9 cells. Round-2 agents do not answer independently, and allowing for that is the clearest next fix (exploratory).
 
 ### Limitations
 
-- **Models.** There is one main model (Qwen2.5-7B), and both models are 4-bit. The full-precision check covers only 100 GSM8K questions.
+- **Models.** Parts 2–6 use one main model (Qwen2.5-7B) and a second (Llama-3.1-8B), both 4-bit. The full-precision check covers only 100 GSM8K questions. Part 7 adds Phi-4-mini and Qwen2.5-32B, but the Qwen-32B debates have not run yet, so the largest model is missing from the results.
+- **Part 7 sample size.** 200 held-out questions per cell gives 95% intervals of about ±7 points on a cell's debate accuracy, so differences between debate and voting within a cell are hard to detect.
 - **Token cap.** We capped outputs at 4,096 tokens; the paper allowed 24,064. 133 of 3,992 Llama answers hit the cap; Qwen almost never did.
 - **Shared pool.** Round 1 comes from a shared pool rather than fresh samples per method. It matches the paper's sampling distribution but not its exact samples.
 - **Surface resolution.** The fitted surface resolves about ±2 points; only the real runs in Part 5 count as evidence.
@@ -591,12 +685,13 @@ Two of these are within our resources but were left out for time. The rest need 
 | Next step | What it would show | Why it matters | What it needs | Builds on |
 |---|---|---|---|---|
 | **Reasoning models** (e.g. DeepSeek-R1 distills, Qwen3 in thinking mode) | Whether the response surface and the task split survive models that already check their own work at length | High: these are the models people now use; if debate stops paying for them, the question changes | Outputs of 16k–32k tokens, about 5–10× our tokens per answer: roughly a week on one 80 GB A100, or a few hundred dollars of API time | DeepSeek-AI (2025); Yang et al. (2025) |
-| **Larger and API models** (70B open models, commercial APIs) | Whether "recognising a right answer you could not produce" grows with model size, and whether debate beats voting at the top end | High: our largest model is 32B, 4-bit | 70B at 4-bit needs about 40 GB of GPU memory (one 80 GB A100); APIs cost very roughly $50–500 per model per 1,000 questions | Grattafiori et al. (2024); Yang et al. (2024) |
+| **Larger and API models** (70B open models, commercial APIs) | Whether the surface and its predictions hold for much stronger models, and whether debate beats voting at the top end | High: our largest model is 32B, 4-bit, and its held-out debates are still pending | 70B at 4-bit needs about 40 GB of GPU memory (one 80 GB A100); APIs cost very roughly $50–500 per model per 1,000 questions | Grattafiori et al. (2024); Yang et al. (2024) |
 | **More kinds of task**: code with unit tests (HumanEval, LiveCodeBench) and hard science multiple choice (GPQA) | Whether checking-is-easier-than-producing tasks are where debate pays, as the generation–verification gap suggests | High: it would turn the maths-vs-multiple-choice split into a general rule | A sandbox to run generated code; similar GPU time to E8 per task; LiveCodeBench also limits contamination | Chen et al. (2021); Jain et al. (2025); Rein et al. (2024); Song et al. (2025) |
 | **A bigger grid** | Tighter surfaces: more fit questions per cell and every model on every task | Medium: our cells have about 150 fit questions, so per-cell errors are a few points | About 3–4× the E8 GPU time | Our E3 and E8 design |
 | **Head-to-head with recent adaptive-debate methods**: DOWN, iMAD, LASE, MasRouter, Minority Sentinel | Whether a surface-based router beats methods built for the same job, on the same answers | High for a paper: reviewers will ask for it | Re-implementing each (code is not public for all); iMAD and MasRouter need training; modest GPU time on our shared pool | Eo et al. (2025); Fan et al. (2026); Yoa et al. (2026); Yue et al. (2025); He et al. (2026) |
 | **Mixed-model debate at scale** | Which mixes of models help, for example one strong and two weak agents | Medium–high: our test covers one mix of three small models | Several models in memory at once: two or more 24 GB GPUs | Zhang et al. (2025a) |
 | **Theory** | A condition, stated in surface terms, for when debate beats the first-round vote | Medium–high: it would explain the task split rather than just measure it | No compute; analysis time | Choi et al. (2025); Hu et al. (2025) |
+| **Fix the debate model, then test it on new questions** (within our resources, not done) | Whether allowing for agents that end on the same answer, a less steep surface and the vote's tie rule make debate predictable to within 2–3 points | Medium–high: Part 7 shows where the current model misses; a fixed model needs its own fresh test | No new GPU time to fit; one more set of held-out debates (about 10 GPU-hours) | Our Part 7 |
 | **Step-level masking** (within our resources, not done) | Whether keeping the right steps of a partly wrong answer beats hiding the whole answer | Medium: it is the most direct fix to masking's all-or-nothing design | The maths verifier's step scores, which we already have; one more round of debate runs | Tian et al. (2026); Zhang et al. (2025b) |
 | **Tune the MMLU-Pro thresholds on more questions** (within our resources, not done) | Whether the MMLU-Pro part of Select-or-Debate holds up with more than 194 tuning questions | Low–medium: the fresh test already says "always debate on MMLU-Pro" is a safe default | First-round answers for about 1,000 more questions | Our Part 5 |
 
@@ -665,7 +760,8 @@ AIME 2024 and 2025 problems are from the American Invitational Mathematics Exami
 
 **Compute.**
 - **Kaggle, 2× T4:** five sessions of 136, 539, 480, 134 and 41 minutes (22.2 hours), plus a 20-minute sixth for the fresh-question verifier. They ran the answer pool; debate replays, grid and oracle; the Llama debates with P(True) and programs; the Llama Select-or-Debate contexts with the fp16 check; and the maths verifier.
-- **Lab PC, RTX 3050:** the JEEBench runs, the injection test, the Llama pool and the 1,457 Select-or-Debate requests on Qwen (125 minutes) the 257 version-2 requests (15 minutes), and the fresh-question answers and debates (123 + 92 minutes).
+- **Kaggle, Part 7:** four sessions of 571, 383, 147 and 682 minutes (29.7 hours): first-round answers for Llama, Phi-4 and Qwen-32B; the Phi-4 and Qwen-32B grids; the second half of the Llama grid; and the held-out debates and mixed-model answers for Phi-4 and Llama. The Qwen-32B held-out session failed after 9 minutes; it waits for the weekly quota.
+- **Lab PC, RTX 3050:** the JEEBench runs, the injection test, the Llama pool and the 1,457 Select-or-Debate requests on Qwen (125 minutes) the 257 version-2 requests (15 minutes), and the fresh-question answers and debates (123 + 92 minutes). For Part 7: the Qwen-7B first-round answers and grid (54 + 110 minutes), the first half of the Llama grid (546 minutes), and the Qwen-7B held-out debates and the last 216 mixed-model answers (37 + 17 minutes).
 
 **Files.**
 - Tables: `results/*/*.md`
@@ -697,6 +793,11 @@ python -m madmm.analyze_e7 results/e7 results/e7/e7_injection.md
 python -m madmm.report_jee ... && python -m madmm.jee_abstain results/jee results/jee
 python -m madmm.llama_transfer offline|eval results/llama/sod ...
 python -m madmm.fullprec results/fullprec/fp16.jsonl results/fullprec/fullprec.md
+python -m madmm.e8 select && python -m madmm.e8 pertask                 # Part 7: questions, retrospective surfaces
+python -m madmm.e8 grid <model>                                          # full (c, e) grid jobs, per model
+python -m madmm.e8 predict                                               # fit surfaces A and B, write frozen predictions
+python -m madmm.e8 round2 <model> && python -m madmm.e8 het              # held-out debate, M2(O) and mixed-model jobs
+python -m madmm.e8 eval && python -m madmm.e8_explore                    # scoring, then the post-hoc analysis
 python -m madmm.figures report/figures
 python report/deck/deck_data.py && node report/deck/build_deck.js
 ```
