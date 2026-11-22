@@ -15,7 +15,9 @@ body { font-family: Calibri, "Segoe UI", Arial, sans-serif; font-size: 10.5pt; l
 h1 { font-family: Cambria, Georgia, serif; font-size: 22pt; margin: 0 0 4pt; }
 h2 { font-family: Cambria, Georgia, serif; font-size: 15pt; margin: 18pt 0 6pt; page-break-after: avoid; color: #0E8C7F; }
 h3 { font-size: 11.5pt; margin: 12pt 0 4pt; page-break-after: avoid; }
-table { border-collapse: collapse; margin: 6pt 0 10pt; font-size: 9.5pt; page-break-inside: avoid; }
+table { border-collapse: collapse; margin: 6pt 0 10pt; font-size: 9.5pt; }
+tr { page-break-inside: avoid; }
+thead { display: table-header-group; }
 th, td { border: 0.6pt solid #DDE2E8; padding: 3pt 7pt; text-align: left; vertical-align: top; }
 th { background: #EEF1F4; }
 img { max-width: 100%; max-height: 105mm; display: block; margin: 8pt auto; page-break-inside: avoid; }
