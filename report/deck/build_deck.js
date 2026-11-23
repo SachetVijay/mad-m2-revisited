@@ -561,7 +561,9 @@ section(5, "How good would a mask have to be?", "Question 2: the perfect-mask ce
     "plus 2.1 and plus 2.5 points, both confirmed after correcting for three tests. Keeping the right steps adds only 0.4 points, " +
     "not significant. The verifier hides three quarters of the wrong answers and one in ten right ones, far past the break-even. " +
     "The gain is about half the surface's upper bound, which fits Part 9's finding that the surface overstates how much debate moves. " +
-    "Limits: maths only, one model, and questions used before, although nothing was tuned on them.");
+    "Limits: maths only, one model, and questions used before, although nothing was tuned on them. " +
+    "Combined with Select-or-Debate's verifier skip rule from Part 6, the gains do not stack: both reach about 82 percent, " +
+    "and skipping the questions where the agents and the verifier already agree saves a fifth of the tokens at no cost.");
   const E = D.e10, acc = E.acc;
   head(s, "Accuracy on 1,493 maths questions (Qwen-7B)", 0.6, 1.75, 6.2);
   const ms = [["MAD-M2(S)", "M²(S), paper", FAM.m2], ["MAD-M2(O)", "M²(O), paper", FAM.m2], ["MAD", "Plain debate", FAM.debate],
@@ -583,7 +585,7 @@ section(5, "How good would a mask have to be?", "Question 2: the perfect-mask ce
   mini(s, 10.9, 3.85, 1.8, 1.35, "+66", "points apart: break-even needs +25", HX.teal);
   card(s, 7.1, 5.35, 5.6, 1.2, { fill: HX.tealLight, line: HX.tealLight, name: "takeaway" });
   text(s, [{ text: "The idea of MAD-M² works; its signals do not. ", options: { bold: true, color: HX.teal } },
-    { text: "Most of the gain comes from hiding wrong answers, not from keeping their right steps. Maths only, one model, old questions." }],
+    { text: "Keeping right steps adds little. Using the verifier to skip debates instead (Part 6) also reaches about 82%; the two do not stack." }],
     7.3, 5.47, 5.2, 1.0, { fontSize: 12.5, color: HX.ink });
 }
 // ================================================================= part 6
@@ -1146,7 +1148,7 @@ section(10, "Wrap-up", "What we found, what it took, and what stronger results w
     "The main limits: two main models, both 4-bit; a 4,096-token cap; public benchmarks that may have been seen in training; " +
     "and in Part 9, 200 questions per cell, with the largest model's runs still pending. " +
     "The theory, the corrected debate model and step-level masking were in reach and are now done (Parts 5 and 9). " +
-    "Combining skipping with verifier masking is still in reach. The rest need more compute or API budget. The last column names the earlier work each one builds on.");
+    "So is combining skipping with masking, which did not stack. Retuning the MMLU-Pro thresholds is the last one in reach. The rest need more compute or API budget. The last column names the earlier work each one builds on.");
   [["Limitations: models and setup", ["Parts 2–6: Qwen 7B and Llama 8B, both 4-bit. A full-precision check on 100 GSM8K questions showed no loss.",
     "Outputs capped at 4,096 tokens (the paper allowed 24,064); this matters for Llama, not Qwen.",
     "Benchmarks are public and may have been seen in training.",
@@ -1168,7 +1170,7 @@ section(10, "Wrap-up", "What we found, what it took, and what stronger results w
     ["Mixed-model debate at scale", "Which mixes help, e.g. one strong + two weak?", "Two or more 24 GB GPUs", "Zhang 2025a"],
     ["Verifier mask: fresh questions, other models", "Does the +2.5 points of Part 5 hold beyond the old test split and Qwen?", "~1 T4 session per 1,000 questions", "Our Part 5; Zhang 2025b"],
     ["A verifier for other tasks", "Can a general checker do the same for multiple choice?", "A general reward model; Part 5-sized runs", "Lightman 2024; Song 2025"],
-    ["Combine skipping and masking (in reach)", "Skip confident questions (Part 6), mask the rest (Part 5)", "Mostly existing records", "Our Parts 5 and 6"]];
+    ["A bigger grid", "Tighter surfaces: more fit questions, every model on every task", "3–4× the Part 9 GPU time", "Our Parts 4 and 9"]];
   const rowsN = [[hdr("Next step"), hdr("What it would show"), hdr("What it needs"), hdr("Builds on")]]
     .concat(NS.map((r, i) => r.map((c, j) => ({ text: c, options: j === 0 ? { bold: true, color: r[0].includes("in reach") ? HX.teal : HX.ink } : {} }))));
   s.addTable(rowsN, { x: 0.6, y: 3.62, w: 12.1, colW: [3.2, 4.3, 2.6, 2.0], rowH: 0.3, fontSize: 10, color: HX.ink,
