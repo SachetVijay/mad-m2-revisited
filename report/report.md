@@ -310,6 +310,56 @@ These are upper bounds, because the threshold is picked on the test split.
 
 **Better signals.** These are agreement, program checks, the combiner and the verifier. Most of them need extra samples or extra programs.
 
+### Testing it: a real mask with the maths verifier, and keeping the right steps (E10, pre-registered: `notes/preregistration_e9_e10.md`)
+
+The break-even says a mask built on the maths verifier should pay. MAD-M² also hides whole answers, but a wrong answer often starts with correct steps. So we ran two masks with real debates.
+- **V (answer level).** Hide an answer if the verifier marks any of its steps as wrong. This is the paper's kind of mask with a better detector.
+- **S (step level).** Keep each answer up to its first wrong step, and hide the rest, including its final answer, with a note saying so. If the first step is wrong, the answer is hidden.
+
+**Setup.**
+- **Model and questions:** Qwen-7B, all 1,493 maths questions of the old test split (GSM8K, MATH, AIME).
+- **Round-1 answers:** the same three first-round answers that MAD and MAD-M² used.
+- **Verifier scores:** the step scores we already had from Part 5.
+- **Threshold:** a step counts as wrong when the verifier gives it under 50%. This was fixed in advance; nothing was tuned.
+- **What was generated:** where neither mask changes anything (670 questions), the context is MAD's, so MAD's result is reused. The other 823 questions were debated again, on the 8 GB card.
+
+**The verifier as a mask.**
+- **Wrong answers:** it hides 76% of them (1,154 of 1,521).
+- **Right answers:** it hides 10% (294 of 2,958).
+- **Gap:** that is 66 percentage points, far past the 25 that the break-even says is needed for a 2-point gain.
+- **What the step mask did:** of the answers with a wrong step, 682 were cut in the middle, 572 lost only their final answer, and 194 were hidden from the first step.
+
+**Accuracy, %** (1,493 maths questions):
+
+| Method | All maths | GSM8K | MATH | AIME | The 823 questions a mask changes |
+|---|---|---|---|---|---|
+| Single answer | 66.3 | 75.2 | 50.3 | 6.1 | 46.5 |
+| Vote of 8 | 80.4 | 91.3 | 60.1 | 10.2 | 68.2 |
+| Plain debate (MAD) | 79.2 | 91.3 | 55.8 | 10.2 | 66.7 |
+| M²(O), paper | 78.8 | 90.6 | 56.6 | 6.1 | 65.4 |
+| M²(S), paper | 78.4 | 90.4 | 55.6 | 6.1 | 65.1 |
+| **V: hide answers with a wrong step** | 81.3 | 92.6 | 60.9 | 6.1 | 70.5 |
+| **S: keep the steps before the first wrong one** | **81.7** | **93.2** | 59.8 | **12.2** | **71.2** |
+
+**The pre-registered tests** (paired; 95% bootstrap interval; exact McNemar test; Holm over the three):
+
+| Test | Difference, points [95% CI] | Only the first right | Only the second right | Holm p | Verdict |
+|---|---|---|---|---|---|
+| H1 (primary): S − MAD | **+2.5 [+1.3, +3.6]** | 58 | 21 | 0.0001 | confirmed |
+| H2: S − V | +0.4 [−0.6, +1.4] | 32 | 26 | 0.51 | no difference shown |
+| H3: V − MAD | **+2.1 [+0.9, +3.3]** | 60 | 29 | 0.003 | confirmed |
+
+For reference, S against the vote of 8 is +1.3 [0.0, +2.7] (p = 0.07). The paper's two masks stay at −0.4 and −0.9 against MAD.
+
+**What this says.**
+- **Masking works when the detector is good enough.** This is the first mask in this project to beat plain debate significantly, and it is the outcome the break-even predicted. It is not a contradiction of Part 2: the idea of MAD-M² is sound, but its signals are too weak to carry it.
+- **Keeping the right steps adds little.** S is ahead of V by 0.4 points (not significant). Most of the gain comes from hiding wrong answers, not from rescuing their right beginnings.
+- **The gain is smaller than the break-even suggested** (+2.1 measured for V, against an upper bound of +4.7 at the best threshold). This fits Part 9's finding that the fitted surface overstates how much debate moves.
+- **Cost.** One forward pass of a 7B verifier over three answers, with no extra generation, so the debate costs about the same as MAD.
+- **Limits.**
+  - **Scope:** maths only, since the verifier is a maths model, and one model, Qwen-7B.
+  - **Questions:** the old test split, which earlier parts had used. Nothing was tuned here, but a check on fresh questions would make the result firmer.
+
 ---
 
 ## Part 6. Question 3: Is a good detector better used to skip the debate?
