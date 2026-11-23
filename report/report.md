@@ -732,7 +732,30 @@ We built the three fixes into a new predictor, C, fitted only on E8 data (`madmm
 
 On the E8 data it was fitted on, C misses by 0.9 points against B's 3.9, but that is not a test. The test uses 600 new questions (200 each of MATH, MMLU-Pro and CSQA), with Qwen-7B and Llama-8B on the 8 GB card. Predictions were committed from the first-round answers before any debate ran.
 
-**Results: pending** (the runs are in progress).
+**Results** (`results/e9/results.md`). 26 Llama debates (13 on MATH, 13 on MMLU-Pro) could not run: their prompts were longer than the 8,192-token limit of the 8 GB card. As fixed in advance, they are dropped from their cells, leaving 1,174 questions.
+
+| Cell | Measured debate | One agent, measured | Predicted, C | Predicted, B | B per agent | Vote of 3 | Vote of 8 | Debate − vote of 8 [95% CI] |
+|---|---|---|---|---|---|---|---|---|
+| Qwen-7B, MATH | 60.0 | 59.7 | 60.2 | 57.9 | 57.8 | 56.5 | 62.0 | −2.0 [−5.5, +1.5] |
+| Qwen-7B, MMLU-Pro | 54.0 | 51.8 | 49.8 | 49.8 | 51.4 | 48.0 | 51.0 | +3.0 [−2.5, +9.0] |
+| Qwen-7B, CSQA | 78.0 | 78.0 | 75.5 | 80.2 | 80.0 | 75.0 | 77.5 | +0.5 [−3.0, +4.0] |
+| Llama-8B, MATH (187) | 34.8 | 34.2 | 37.3 | 30.0 | 31.6 | 27.3 | 41.2 | **−6.4 [−11.8, −1.6]** |
+| Llama-8B, MMLU-Pro (187) | 36.9 | 36.7 | 37.7 | 32.8 | 34.5 | 34.8 | 39.0 | −2.1 [−7.0, +2.7] |
+| Llama-8B, CSQA | 71.5 | 70.8 | 68.5 | 70.8 | 70.8 | 69.5 | 72.5 | −1.0 [−4.5, +2.5] |
+
+| Hypothesis | Result | Verdict |
+|---|---|---|
+| H1 (primary): C has a lower per-question Brier score than B | 0.0722 against 0.0769; B − C = +0.0047 [+0.0008, +0.0085] | confirmed |
+| H2: C has a lower mean error than B and than "no change" | 2.2 points, against 3.0 for B (+0.8 [−1.5, +2.4]) and 4.0 for no change (+1.8 [−0.4, +3.5]) | lower, not shown with 6 cells |
+| H3: C beats "B per agent" | Both miss by 2.2 points; Brier difference +0.0014 [−0.0015, +0.0042] | no |
+| H4 (descriptive): C tells when debate beats the vote of 8 | r = 0.60, sign right in 4 of 6. C predicted the vote of 8 to win everywhere, so its router is "always vote": 57.2%, against 55.9% for always debating | weakly |
+
+**What this says.**
+- **The corrected model predicts better than the E8 model**, the pre-registered primary test. Its predictions miss measured debate by 2.2 points on average, about half the E8 miss.
+- **The gain comes from one fix.** Treating debate as one agent's accuracy (B per agent) does just as well. Modelling how much the agents agree, and the vote's tie behaviour, adds nothing measurable. The agents' agreement shows again in the measured columns: one agent's accuracy is within 2.2 points of debate's in every cell.
+- **B also did better here than in E8** (3.0 against 4.4 points), so part of the improvement is that these 1,174 questions were easier to predict.
+- **Debate against the vote of 8.** Debate does not beat the vote of 8 significantly in any cell, and it loses on Llama-8B MATH (−6.4 points). That is the pattern the condition below predicts. Predicting the sign per cell remains out of reach, because the gaps are too small for 200 questions to resolve.
+- **Deviation from the frozen code.** The evaluation script printed the mean of the bootstrap draws instead of the point estimate of each difference. We corrected that display; the intervals and verdicts did not change. The same correction moved three E8 numbers above by up to 0.4 points.
 
 ### When should debate beat a vote? A condition from the measured surface (ours)
 
@@ -777,7 +800,7 @@ Choi et al. (2025) and Hu et al. (2025) state conditions under which debate help
 - **In the middle range (p around 0.5–0.7) the vote of 8 is predicted to win in every cell,** at worst by 7 to 17 points, because it sees eight answers and debate sees three. A question where half the answers are right almost always has a right plurality among eight, but often not among three.
 - **This explains the task split of Part 8** (Qwen-7B: debate wins on MMLU-Pro and loses on maths). It also explains why the overall gap between debate and the vote of 8 is so small (Part 9): a gain on hard questions and a loss on middling ones largely cancel. And it matches what the fresh test of Part 6 found: on maths a plain vote of 8 is as good as anything, so skip the debate; on MMLU-Pro, debate.
 
-**Check against measured data.** We binned the E8 held-out questions by p, estimated from the eight first-round answers, and compared measured debate minus the vote of 3 with the prediction. Over the 42 bins with at least 10 questions, the correlation is r = 0.63. The sign agrees in 25 of 42 bins; in 9 of the 17 that disagree, the measured gain is exactly zero. This is the data C was fitted on, so it only checks consistency. The same check on the E9 questions is out of sample and is added with the E9 results.
+**Check against measured data.** We binned the E8 held-out questions by p, estimated from the eight first-round answers, and compared measured debate minus the vote of 3 with the prediction. Over the 42 bins with at least 10 questions, the correlation is r = 0.63. The sign agrees in 25 of 42 bins; in 9 of the 17 that disagree, the measured gain is exactly zero. This is the data C was fitted on, so it only checks consistency. **On the new E9 questions** (out of sample), the correlation over the 30 bins with at least 10 questions is r = 0.57. The sign agrees in 15 of 30, and in 8 of the 15 that disagree the measured gain is exactly zero. So the condition carries over to new questions about as well as it fits the old ones, though bin by bin it is noisy.
 
 **Limits.** The condition treats the first-round answers to a question as independent draws with one chance p. The curves at the extremes rest on few questions, and the vote rates are pooled over three models.
 
