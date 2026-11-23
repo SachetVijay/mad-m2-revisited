@@ -537,6 +537,26 @@ No question is missing a record.
 - **A plain vote of 8 is as good on maths.** It scores 62.2% against 61.5% for version 3, at fewer tokens. So on maths the gain comes from not debating, not from the detector.
 - **Strict grading** gives the same ordering: MAD 53.2%, SC-8 51.6%, version 3 54.5%.
 
+### Skipping and masking together (E11, exploratory)
+
+The maths verifier helps in two ways in this report: as a skip rule here (version 2), and as a mask (E10, Part 5). Do the two add up? We combined them from existing records, with nothing tuned (`madmm/e11.py`, `results/e11/results.md`). The questions are the 1,493 maths questions of the old test split (Qwen-7B). Both parents were already scored on this split, so this is exploratory.
+
+| Method | Accuracy [95% CI] | Tokens per question | Questions debated |
+|---|---|---|---|
+| Plain debate (MAD) | 79.2 [77.2, 81.3] | 5,765 | 100% |
+| Vote of 8 | 80.4 [78.4, 82.3] | 3,660 | 0% |
+| Verifier picks one of the 3 answers, no debate | 80.2 [78.2, 82.2] | 2,753 | 0% |
+| S: step mask (E10) | 81.7 [79.8, 83.7] | 6,458 | 100% |
+| Skip if all 3 answers agree and pass the verifier, else S | 81.7 [79.8, 83.7] | 5,148 | 62% |
+| Select-or-Debate v2 | 82.0 [80.0, 84.0] | 5,516 | 9% |
+| Select-or-Debate v2, with S for its debates | 81.9 [80.0, 83.9] | 5,566 | 9% |
+
+**What this shows.**
+- **The two uses of the verifier do not stack.** Version 2, the step mask and their combination all land at about 82%, +2.5 to +2.8 points over plain debate. Swapping S into version 2's debates changes it by −0.1 [−0.8, +0.5]. Version 2 debates only 9% of maths questions, so there is little left for a mask to improve.
+- **Skipping the safe questions is free.** When all three answers agree and none has a step the verifier rejects, debate never changed the answer in any of these 566 questions. Skipping them keeps S's accuracy exactly, at 20% fewer tokens.
+- **Debating still adds something over the verifier alone.** Letting the verifier pick one of the three answers is the cheapest option and is level with plain debate, but it is 1.5 points [−2.8, −0.3] below the step-masked debate.
+- **In short,** on maths a good verifier is worth about 2.5 points over debate, whichever way it is used. The cheapest way to get them is to skip what the verifier and the agents agree on, and to debate the rest with a mask or a select rule.
+
 ---
 
 ## Part 7. Question 4: Does it survive harder conditions?
@@ -815,7 +835,7 @@ In the order we asked:
 1. **Reproduction (Part 2).** MAD-M² reproduces under its own protocol, but the gain disappears on the full benchmark sets and on a second model.
 2. **The assumption (Part 4, ours).** Assumption 2.1 has the wrong shape. One correct answer nearly decides the outcome, and wrong answers mainly dilute correct ones.
 3. **Mask quality (Part 5, ours).** Masking only pays with a detector that hides wrong answers about 25 points more often than right ones. The paper's signals are far from that. A maths verifier is well past it, and in a pre-registered test, masking with it beats plain debate on maths by 2.1 points; keeping the right steps of a partly wrong answer brings that to 2.5, though the extra is not significant.
-4. **Skipping the debate (Part 6, similar work exists).** A good detector is better used to decide whether to debate. Select-or-Debate beats both MAD-M² variants by about 2 points, ties plain debate, and in its cheap form does so with 40% fewer tokens. At equal cost it also beats a DOWN-style confidence gate and early-stopping self-consistency. In the pre-registered fresh test, the single policy did not beat debate (+0.7, p = 0.4); its maths half did (+2.2, Holm p = 0.03).
+4. **Skipping the debate (Part 6, similar work exists).** A good detector is better used to decide whether to debate. Select-or-Debate beats both MAD-M² variants by about 2 points, ties plain debate, and in its cheap form does so with 40% fewer tokens. At equal cost it also beats a DOWN-style confidence gate and early-stopping self-consistency. In the pre-registered fresh test, the single policy did not beat debate (+0.7, p = 0.4); its maths half did (+2.2, Holm p = 0.03). On maths, skipping with the verifier and masking with it do not stack: both are worth about 2.5 points, and skipping the questions the agents and the verifier agree on saves 20% of the masked debate's tokens at no cost (exploratory).
 5. **Harder conditions (Part 7, ours).** One persuasive wrong answer costs debate 18 points, and the paper's mask keeps it about as often as chance would. On JEE, our detector's skip rule gains marks where the JEEBench rule loses them (not significant). On Llama, masking again fails and debate loses to voting.
 6. **Is debate worth it (Part 8, already known).** It depends on the task and the model: for Qwen-7B debate wins on MMLU-Pro and loses on maths, confirmed on fresh questions; for Llama-8B it never wins. This confirms Kaesberg et al. (2025) and Choi et al. (2025).
 7. **Predicting debate (Part 9, ours).** A response surface measured on 150 questions predicts debate accuracy on new questions, for new models and a new task, to within about 4 points (pre-registered, 9 of 12 cells). Our own "recognition" explanation was rejected, and masking failed in all 9 cells. Round-2 agents end up agreeing; a corrected model that allows for this misses by 2.2 points on 1,174 further new questions and beats the first model on the pre-registered Brier test, though simply equating debate with one agent's accuracy does as well. A condition derived from the surface explains when debate should beat a vote: only on hard questions where wrong answers bunch on one option, as on multiple choice, and not on free-form maths, where the vote of 8 already rescues hard questions.
@@ -860,7 +880,7 @@ These limits shaped the work:
 
 ### Next steps
 
-Two of these are within our resources but were left out for time; three earlier items (a theory of when debate beats a vote, a corrected debate model and step-level masking) were done and are in Parts 5 and 9. The rest need compute or access we did not have. The resource figures are rough estimates; for scale, Part 9 used about 30 hours of two T4 GPUs and 13 hours of the 8 GB card.
+One of these is within our resources but was left out for time. Four earlier items were done and are in the report: a theory of when debate beats a vote and a corrected debate model (Part 9), step-level masking (Part 5), and skipping combined with masking (Part 6). The rest need compute or access we did not have. The resource figures are rough estimates; for scale, Part 9 used about 30 hours of two T4 GPUs and 13 hours of the 8 GB card.
 
 | Next step | What it would show | Why it matters | What it needs | Builds on |
 |---|---|---|---|---|
@@ -872,7 +892,6 @@ Two of these are within our resources but were left out for time; three earlier 
 | **Mixed-model debate at scale** | Which mixes of models help, for example one strong and two weak agents | Medium–high: our test covers one mix of three small models | Several models in memory at once: two or more 24 GB GPUs | Zhang et al. (2025a) |
 | **The verifier mask on fresh questions and other models** | Whether the +2.1 to +2.5 points of Part 5 hold beyond the old test split and Qwen-7B | High: it is the one setting where masking beat debate | New first-round answers and verifier scores; the verifier needs a 16 GB GPU, about one T4 session per 1,000 questions | Our Part 5; Zhang et al. (2025b) |
 | **A verifier for other tasks** | Whether a general reward model or a learned checker can do for multiple choice what the maths verifier does for maths | Medium–high: masking is otherwise limited to tasks with a strong checker | A general-purpose reward model and similar GPU time to Part 5's runs | Lightman et al. (2024); Song et al. (2025) |
-| **Combine skipping and verifier masking** (within our resources, not done) | Whether skipping the confident questions (Part 6) and masking the rest (Part 5) beats both | Medium: both pay on maths, possibly on different questions | Mostly existing records; a fresh test needs one more set of runs | Our Parts 5 and 6 |
 | **Tune the MMLU-Pro thresholds on more questions** (within our resources, not done) | Whether the MMLU-Pro part of Select-or-Debate holds up with more than 194 tuning questions | Low–medium: the fresh test already says "always debate on MMLU-Pro" is a safe default | First-round answers for about 1,000 more questions | Our Part 6 |
 
 ---
