@@ -39,3 +39,18 @@ Each cell: measured / predicted debate minus first-round vote, points (n questio
 | phi4/csqa | +12 / +5 (32) | -4 / +8 (26) | +21 / +7 (19) | -6 / +3 (53) | -1 / -1 (70) |
 
 Bins with at least 10 questions: correlation of measured and predicted gain r = 0.63; same sign in 25 of 42.
+
+## Check: measured vs predicted gain by difficulty, E9 new questions (out of sample)
+
+Each cell: measured / predicted debate minus first-round vote, points (n questions).
+
+| Cell | p 0.0-0.2 | p 0.2-0.4 | p 0.4-0.6 | p 0.6-0.8 | p 0.8-1.0 |
+|---|---|---|---|---|---|
+| qwen7/math | +1 / -0 (69) | +18 / +13 (17) | +18 / +17 (11) | +7 / +13 (30) | -1 / +2 (73) |
+| qwen7/mmlu_pro | +13 / +4 (79) | +11 / +6 (27) | -7 / +6 (15) | +4 / +4 (27) | -2 / +0 (52) |
+| qwen7/csqa | +0 / +2 (25) | +0 / +4 (16) | +29 / +3 (14) | +6 / +1 (32) | +0 / -1 (113) |
+| llama8/math | +0 / +5 (105) | +27 / +22 (37) | +38 / +22 (16) | -12 / +13 (17) | +0 / +4 (12) |
+| llama8/mmlu_pro | -1 / +5 (90) | +10 / +8 (30) | +9 / +6 (23) | +0 / +3 (23) | +0 / -1 (21) |
+| llama8/csqa | +5 / +1 (38) | +21 / -1 (19) | +0 / -2 (11) | -5 / -3 (21) | -1 / -2 (111) |
+
+Bins with at least 10 questions: correlation of measured and predicted gain r = 0.57; same sign in 15 of 30.
