@@ -170,6 +170,9 @@ d["e8_pending"] = {name: {"pred_B": c["pred_B"], "SC-8": c["SC-8"]} for name, c 
 
 # --- E10: verifier mask at answer and step level (pre-registered)
 d["e10"] = json.load(open(R / "e10/results.json"))
+# --- E11 (skip + mask on maths, exploratory) and E12 (MMLU-Pro rule retuned, pre-registered)
+d["e11"] = json.load(open(R / "e11/results.json"))
+d["e12"] = json.load(open(R / "e12/results.json"))
 # --- E9: corrected debate model on new questions (pre-registered)
 d["e9_sum"] = json.load(open(R / "e9/summary.json"))
 d["e9_rows"] = [{kk: r[kk] for kk in ("cell", "model", "task", "n", "MAD", "per_agent", "SC-8")} |

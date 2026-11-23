@@ -80,6 +80,7 @@ const SRC = {
   "Debate beats a vote of 8 only where wrong answers bunch": "Conditions for debate: Choi et al. (2025); Hu et al. (2025) · results/theory/debate_gain.md",
   "With a maths verifier, masking finally beats debate": "Verifier: Zhang et al. (2025b) · masking: Tian et al. (2026) · pre-registration: notes/preregistration_e9_e10.md",
   "A corrected model misses by 2.2 points on new questions": "Pre-registration: notes/preregistration_e9_e10.md · results/e9/results.md",
+  "On MMLU-Pro keep debating; on maths, skip or mask": "Pre-registration: notes/preregistration_e12.md · results/e12/results.md, results/e11/results.md",
   "Limitations and next steps": "Sources for each next step are in the last column and on the reference slides",
   "How debate works, and what MAD-M² changes": "Debate: Du et al. (2024). MAD-M²: Tian et al. (2026).",
   "The paper's claim, and what we checked first": "Assumption 2.1 and Table 1: Tian et al. (2026).",
@@ -757,6 +758,44 @@ section(6, "Is a good detector better used to skip the debate?", "Question 3: Se
   text(s, "Debate pays on MMLU-Pro, not on maths. That held on questions we had never used.", 6.8, 6.4, 5.9, 0.45,
     { fontSize: 11.5, bold: true, color: HX.teal, valign: "middle" });
 }
+{
+  const s = content("On MMLU-Pro keep debating; on maths, skip or mask", "Part 6 · Question 3",
+    "Two follow-ups. Left: we retuned version 3's MMLU-Pro thresholds on 1,194 questions instead of 194, froze them, and " +
+    "tested on 800 MMLU-Pro questions the tuning never saw, pre-registered. The retuned rule lost 3.8 points to plain debate. " +
+    "Looking after scoring, the main cost is the final step: a weighted vote over both rounds lets round-1 answers outvote " +
+    "debate's corrections. That vote was designed on maths. Even the stop rule alone costs about a point. So on MMLU-Pro, " +
+    "always debate and keep debate's own answer. Right: on maths, the verifier can skip debates or mask answers. Both reach " +
+    "about 82 percent and they do not stack. Skipping the questions where the agents and the verifier agree keeps the masked " +
+    "debate's accuracy for a fifth fewer tokens. This right half is exploratory, on questions used before.");
+  const E = D.e12, h1 = E.tests["H1: retuned − MAD"];
+  head(s, "MMLU-Pro, pre-registered: 800 test questions", 0.6, 1.5, 5.9);
+  const ml = [["MAD", "Plain debate"], ["Agreement gate", "Agreement gate"], ["Version 3", "Version 3 rule"], ["Retuned", "Retuned on 1,194"], ["SC-8", "Vote of 8"]];
+  const r1 = v => Math.sign(v) * Math.round(Math.abs(v) * 10 - 1e-6) / 10;  // round as the result tables do (exact halves go down, e.g. 51.25 -> 51.2)
+  barChart(s, ml.map(m => m[1]), ml.map(m => r1(E.acc[m[0]])), [FAM.debate, HX.gray, HX.gray, HX.coral, FAM.vote], 0.6, 1.9, 5.9, 3.7,
+    { barDir: "bar", min: 40, max: 55, major: 5, reverse: true, valTitle: "accuracy, % (lenient)", name: "MMLU-Pro retune chart",
+      alt: "Accuracy on 800 MMLU-Pro test questions" });
+  card(s, 0.6, 5.7, 5.9, 1.15, { fill: HX.coralLight, line: HX.coralLight, name: "callout" });
+  text(s, [{ text: `Retuned − debate: ${fmt1(h1.diff)} ${ci(h1.ci)}; `, options: { bold: true, color: HX.coral } },
+    { text: `non-inferiority rejected, at ${Math.round(h1.tok_saving_pct)}% fewer tokens. ` },
+    { text: "Why (after scoring): ", options: { bold: true, color: HX.ink } },
+    { text: `a final vote over both rounds alone costs ${(-r1(E.exploratory["always debate, weighted vote over both rounds"].diff)).toFixed(1)} points; on MMLU-Pro, always debate.` }],
+    0.8, 5.8, 5.5, 1.0, { fontSize: 12, color: HX.slate });
+  const M = D.e11.methods;
+  head(s, "Maths, exploratory: skip or mask, not both", 6.8, 1.5, 5.9);
+  const hdr = t => ({ text: t, options: { bold: true, color: HX.white, fill: { color: HX.ink }, align: "center" } });
+  const rowsE = [[hdr("Method (1,493 maths questions)"), hdr("Accuracy"), hdr("Tokens/q")]];
+  for (const [kk, n, bold] of [["MAD", "Plain debate", false], ["Verifier pick", "Verifier picks 1 of 3, no debate", false],
+    ["S", "Step mask (Part 5)", false], ["SoD2", "Select-or-Debate v2", false], ["SoD2 + S", "v2, with the step mask for its debates", false],
+    ["Verified agreement", "Skip verified agreement, else step mask", true]])
+    rowsE.push([{ text: n, options: { bold } }, { text: M[kk].acc.toFixed(1), options: { align: "center", bold } },
+      { text: Math.round(M[kk].tok).toLocaleString("en-US"), options: { align: "center", bold } }]);
+  s.addTable(rowsE, { x: 6.8, y: 1.9, w: 5.9, colW: [3.5, 1.1, 1.3], rowH: 0.5, fontSize: 12, color: HX.ink,
+    border: { type: "solid", pt: 0.75, color: HX.grid }, valign: "middle", objectName: "skip and mask table" });
+  card(s, 6.8, 5.7, 5.9, 1.15, { fill: HX.tealLight, line: HX.tealLight, name: "callout" });
+  text(s, [{ text: "A good verifier is worth about 2.5 points over debate whichever way it is used. ", options: { bold: true, color: HX.teal } },
+    { text: "Skipping what the agents and the verifier agree on is free; debating the rest still beats letting the verifier pick." }],
+    7.0, 5.8, 5.5, 1.0, { fontSize: 12, color: HX.ink });
+}
 // ================================================================= part 7
 section(7, "Does it survive harder conditions?", "Question 4: persuasive wrong answers, exam-style negative marking, and a second model family", "Part seven: question four.", { status: "Ours, settings borrowed", earlier: "Adversarial agents: Amayuelas et al. (2024). JEEBench and its skip rule: Arora et al. (2023). Llama 3: Grattafiori et al. (2024).", ours: "A planted-answer test of masking, a receiver-scored mask, detector-based skipping on JEE, and label-free detector transfer." });
 {
@@ -1095,7 +1134,7 @@ section(10, "Wrap-up", "What we found, what it took, and what stronger results w
   const F = [["Reproduction", "Part 2", "Reproduction", `Matches Table 1 on 100-question samples. On 2,867 questions M²(S) ${fmt1(D.paired_full["MAD-M2(S) vs MAD"].diff)} and M²(O) ${fmt1(D.paired_full["MAD-M2(O) vs MAD"].diff)} points vs debate.`],
     ["The assumption", "Part 4", "Ours", "Wrong shape: one right answer takes an agent from 51% to 98%; wrong answers mainly dilute right ones."],
     ["Mask quality", "Part 5", "Ours", `A mask must hide wrong answers 25 points more often than right ones. The paper's signals fall short; a maths verifier does not: ${fmt1(D.e10.tests["S vs MAD"].diff)} points over debate.`],
-    ["Skipping the debate", "Part 6", "Similar work exists", `Beats both M² variants, ties debate with ${Math.round(100 * (1 - D.e6["SoD-free-cheap"].tok / D.e6.MAD.tok))}% fewer tokens; wins on maths in the fresh test.`],
+    ["Skipping the debate", "Part 6", "Similar work exists", `Beats both M² variants, ties debate with ${Math.round(100 * (1 - D.e6["SoD-free-cheap"].tok / D.e6.MAD.tok))}% fewer tokens; wins on maths fresh. On MMLU-Pro, always debate.`],
     ["Harder conditions", "Part 7", "Ours", "One persuasive wrong answer costs debate 18 points; masking fails again on Llama."],
     ["Is debate worth it", "Part 8", "Already known", "Depends on task and model: Qwen wins on MMLU-Pro, loses on maths; Llama never wins."],
     ["Predicting debate", "Part 9", "Ours", `Frozen predictions miss by ${(100 * D.e8_sum.H1.B.mae).toFixed(1)} points; a corrected model by ${(100 * D.e9_sum.mae.C.mae).toFixed(1)} on new questions. Debate beats a vote only where wrong answers bunch.`]];
@@ -1125,7 +1164,7 @@ section(10, "Wrap-up", "What we found, what it took, and what stronger results w
     "about seven points. Seeing three-point gaps needs about 1,200 questions per cell. Bigger and reasoning models need bigger GPUs, " +
     "mostly for memory and for much longer outputs.");
   [["2 × T4", "16 GB each; sessions ≤ 12 h, 30 GPU-hours a week"], ["52 h", "of notebook sessions over 11 sessions"],
-    ["45 h", "of generation on one 8 GB RTX 3050"], ["~220,000", "generated answers, about 84 million output tokens"]]
+    ["52 h", "of generation on one 8 GB RTX 3050"], ["~235,000", "generated answers, about 91 million output tokens"]]
     .forEach(([b, l], i) => mini(s, 0.6 + i * 3.06, 1.5, 2.9, 1.3, b, l, HX.teal, 26));
   head(s, "How the limits shaped the work", 0.6, 3.0, 5.4);
   bullets(s, ["Memory: 4-bit 7B–8B models; quantization checked on 100 questions; Qwen-32B split across both T4s.",
@@ -1148,7 +1187,7 @@ section(10, "Wrap-up", "What we found, what it took, and what stronger results w
     "The main limits: two main models, both 4-bit; a 4,096-token cap; public benchmarks that may have been seen in training; " +
     "and in Part 9, 200 questions per cell, with the largest model's runs still pending. " +
     "The theory, the corrected debate model and step-level masking were in reach and are now done (Parts 5 and 9). " +
-    "So is combining skipping with masking, which did not stack. Retuning the MMLU-Pro thresholds is the last one in reach. The rest need more compute or API budget. The last column names the earlier work each one builds on.");
+    "So are combining skipping with masking, which did not stack, and retuning the MMLU-Pro rule, which did not help. The rest need more compute or API budget. The last column names the earlier work each one builds on.");
   [["Limitations: models and setup", ["Parts 2–6: Qwen 7B and Llama 8B, both 4-bit. A full-precision check on 100 GSM8K questions showed no loss.",
     "Outputs capped at 4,096 tokens (the paper allowed 24,064); this matters for Llama, not Qwen.",
     "Benchmarks are public and may have been seen in training.",
