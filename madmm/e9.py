@@ -270,16 +270,18 @@ def evaluate():
           "| Predictor | Brier | its Brier minus C's [95% CI] |", "|---|---|---|"]
     summ["brier"] = {}
     for x in P:
-        e = "–" if x == "C" else f"{np.mean(bb[x]):+.4f} [{ci(bb[x])[0]:+.4f}, {ci(bb[x])[1]:+.4f}]"
+        d0 = brier(x, rows) - brier("C", rows)  # point estimate; the interval is the bootstrap percentile interval
+        e = "–" if x == "C" else f"{d0:+.4f} [{ci(bb[x])[0]:+.4f}, {ci(bb[x])[1]:+.4f}]"
         L.append(f"| {lab[x]} | {brier(x, rows):.4f} | {e} |")
-        summ["brier"][x] = {"brier": float(brier(x, rows))} | ({} if x == "C" else {"minus_C": float(np.mean(bb[x])), "ci": ci(bb[x])})
+        summ["brier"][x] = {"brier": float(brier(x, rows))} | ({} if x == "C" else {"minus_C": float(d0), "ci": ci(bb[x])})
     L += ["", f"## H2 and H3: mean absolute error of predicted debate accuracy over the {len(rows)} cells", "",
           "| Predictor | MAE (points) | its MAE minus C's [95% CI] |", "|---|---|---|"]
     summ["mae"] = {}
     for x in P:
-        e = "–" if x == "C" else f"{100*np.mean(bm[x]):+.1f} [{100*ci(bm[x])[0]:+.1f}, {100*ci(bm[x])[1]:+.1f}]"
+        d0 = mae(x, rows) - mae("C", rows)
+        e = "–" if x == "C" else f"{100*d0:+.1f} [{100*ci(bm[x])[0]:+.1f}, {100*ci(bm[x])[1]:+.1f}]"
         L.append(f"| {lab[x]} | {100*mae(x, rows):.1f} | {e} |")
-        summ["mae"][x] = {"mae": float(mae(x, rows))} | ({} if x == "C" else {"minus_C": float(np.mean(bm[x])), "ci": ci(bm[x])})
+        summ["mae"][x] = {"mae": float(mae(x, rows))} | ({} if x == "C" else {"minus_C": float(d0), "ci": ci(bm[x])})
     gp = np.array([r["C_q"].mean() - r["SC-8"] for r in rows]); gm = np.array([r["MAD"] - r["SC-8"] for r in rows])
     rr = float(np.corrcoef(gp, gm)[0, 1]) if len(rows) > 2 else float("nan")
     router = np.mean([r["MAD"] if r["C_q"].mean() > r["SC-8"] else r["SC-8"] for r in rows])

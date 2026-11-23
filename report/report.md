@@ -699,7 +699,7 @@ The three Qwen-32B cells have not run yet: the Kaggle session failed at its star
 
 | Hypothesis | What we expected | What happened | Verdict |
 |---|---|---|---|
-| H1 (primary) | B predicts debate better than A, the transferred Qwen surface, and "no change" | Mean error 4.4 points for B. Better than "no change" (6.6; difference +2.1 [+0.8, +3.3]). Not clearly better than A (4.7; +0.3 [−0.1, +0.9]) or the transferred Qwen surface (4.9; +0.0 [−2.2, +2.2]). | partly |
+| H1 (primary) | B predicts debate better than A, the transferred Qwen surface, and "no change" | Mean error 4.4 points for B. Better than "no change" (6.6; difference +2.2 [+0.8, +3.3]). Not clearly better than A (4.7; +0.2 [−0.1, +0.9]) or the transferred Qwen surface (4.9; +0.4 [−2.2, +2.2]). | partly |
 | H2 | Debate beats the surface by more on multiple choice than on MATH (recognition) | The opposite: 0 of 3 models. The biggest misses are on MATH (Llama +6.5, Phi +12.7 points with surface A). | rejected |
 | H3 | The full grid shrinks the multiple-choice misses | 2.9 → 2.5 points | barely |
 | H4 | The sign of M²(O) − debate can be predicted | Right in 5 of 7 blind cells. Predicted M²(O) accuracy is off by 3.3 points on average. | yes |

@@ -16,16 +16,16 @@
 | C: corrected model | 0.0722 | – |
 | B: E8 surface, majority of 3 | 0.0769 | +0.0047 [+0.0008, +0.0085] |
 | B per agent (E8 post hoc) | 0.0736 | +0.0014 [-0.0015, +0.0042] |
-| no change: first-round vote of 3 | 0.1167 | +0.0444 [+0.0325, +0.0575] |
+| no change: first-round vote of 3 | 0.1167 | +0.0445 [+0.0325, +0.0575] |
 
 ## H2 and H3: mean absolute error of predicted debate accuracy over the 6 cells
 
 | Predictor | MAE (points) | its MAE minus C's [95% CI] |
 |---|---|---|
 | C: corrected model | 2.2 | – |
-| B: E8 surface, majority of 3 | 3.0 | +0.6 [-1.5, +2.4] |
-| B per agent (E8 post hoc) | 2.2 | -0.2 [-2.1, +1.6] |
-| no change: first-round vote of 3 | 4.0 | +1.6 [-0.4, +3.5] |
+| B: E8 surface, majority of 3 | 3.0 | +0.8 [-1.5, +2.4] |
+| B per agent (E8 post hoc) | 2.2 | +0.0 [-2.1, +1.6] |
+| no change: first-round vote of 3 | 4.0 | +1.8 [-0.4, +3.5] |
 
 ## H4: does C tell when debate beats the vote of 8?
 

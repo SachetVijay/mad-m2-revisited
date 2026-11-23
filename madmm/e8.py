@@ -487,10 +487,11 @@ def evaluate():
           "| Predictor | MAE (points) | its MAE minus B's [95% CI] |", "|---|---|---|"]
     for k, lab in (("B", "B: full-design surface"), ("A", "A: E3-design surface"), ("pooled", "pooled Qwen-7B surface (transfer)"),
                    ("Vote-R1(3)", "no change: debate = first-round vote of 3")):
-        extra = "–" if k == "B" else f"{100*np.mean(bootd[k]):+.1f} [{100*np.percentile(bootd[k], 2.5):+.1f}, {100*np.percentile(bootd[k], 97.5):+.1f}]"
+        d0 = mae(k, blind) - mae("B", blind)  # point estimate; the interval is the bootstrap percentile interval
+        extra = "–" if k == "B" else f"{100*d0:+.1f} [{100*np.percentile(bootd[k], 2.5):+.1f}, {100*np.percentile(bootd[k], 97.5):+.1f}]"
         L.append(f"| {lab} | {100*mae(k, blind):.1f} | {extra} |")
         summ["H1"][k] = {"mae": float(mae(k, blind))} if k == "B" else {
-            "mae": float(mae(k, blind)), "minus_B": float(np.mean(bootd[k])),
+            "mae": float(mae(k, blind)), "minus_B": float(d0),
             "ci": [float(np.percentile(bootd[k], 2.5)), float(np.percentile(bootd[k], 97.5))]}
     # H2/H3: recognition on multiple choice: residual measured - predicted, by task type
     L += ["", "## H2 and H3: residual (measured − predicted MAD), multiple choice vs maths", "",

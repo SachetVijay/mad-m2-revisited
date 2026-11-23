@@ -21,9 +21,9 @@ Cells without held-out runs (not scored; excluded from every test below): qwen32
 | Predictor | MAE (points) | its MAE minus B's [95% CI] |
 |---|---|---|
 | B: full-design surface | 4.4 | – |
-| A: E3-design surface | 4.7 | +0.3 [-0.1, +0.9] |
-| pooled Qwen-7B surface (transfer) | 4.9 | +0.0 [-2.2, +2.2] |
-| no change: debate = first-round vote of 3 | 6.6 | +2.1 [+0.8, +3.3] |
+| A: E3-design surface | 4.7 | +0.2 [-0.1, +0.9] |
+| pooled Qwen-7B surface (transfer) | 4.9 | +0.4 [-2.2, +2.2] |
+| no change: debate = first-round vote of 3 | 6.6 | +2.2 [+0.8, +3.3] |
 
 ## H2 and H3: residual (measured − predicted MAD), multiple choice vs maths
 
