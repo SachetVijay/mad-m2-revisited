@@ -78,6 +78,8 @@ const SRC = {
   "Predicting debate: a hint from old questions, then a frozen test": "Song et al. (2025) · CommonsenseQA: Talmor et al. (2019) · Phi-4-mini: Abouelenin et al. (2025)",
   "Close predictions, but not close enough to pick debate or voting": "Kaesberg et al. (2025); Choi et al. (2025); Hu et al. (2025) · post hoc: results/e8/exploratory.md",
   "Debate beats a vote of 8 only where wrong answers bunch": "Conditions for debate: Choi et al. (2025); Hu et al. (2025) · results/theory/debate_gain.md",
+  "With a maths verifier, masking finally beats debate": "Verifier: Zhang et al. (2025b) · masking: Tian et al. (2026) · pre-registration: notes/preregistration_e9_e10.md",
+  "A corrected model misses by 2.2 points on new questions": "Pre-registration: notes/preregistration_e9_e10.md · results/e9/results.md",
   "Limitations and next steps": "Sources for each next step are in the last column and on the reference slides",
   "How debate works, and what MAD-M² changes": "Debate: Du et al. (2024). MAD-M²: Tian et al. (2026).",
   "The paper's claim, and what we checked first": "Assumption 2.1 and Table 1: Tian et al. (2026).",
@@ -237,7 +239,7 @@ pres.addSection({ title: "Opening" });
     "points for our method over the paper's two variants (Holm p < 0.01)", HX.teal, 28);
   text(s, "What we did, in order", 0.6, 4.15, 6, 0.4, { fontSize: 18, bold: true });
   const steps = ["Reproduce the paper, then re-test it at full scale", "Map the follow-up questions and who asked them before",
-    "Test the paper's assumption and what a mask would need", "Use the detector to skip the debate instead",
+    "Test the assumption, and what a mask would need", "Use the detector to skip the debate instead",
     "Stress-test it, and ask when debate is worth it at all", "Predict debate before running it"];
   steps.forEach((t, i) => {
     const x = 0.6 + i * 2.05;
@@ -447,11 +449,11 @@ section(3, "What we asked next", "Six follow-up questions, each raised by the la
   const R = [
     ["0", "Does MAD-M² reproduce and hold at full scale?", "Reproduction", "Tian 2026; Du 2024", "Full-scale paired re-test; shared pool; MMLU-Pro format problem", "2"],
     ["1", "Is the paper's assumption right?", "Ours", "Tian 2026 (the assumption); Wynn 2025", "Measured reaction surface; logistic fit", "4"],
-    ["2", "How good would a mask have to be?", "Ours", "Signals: Fu, Kadavath, Tian 2023, Gao, Chen, Lightman, Zhang 2025b", "Ceiling, break-even, signals compared as masks", "5"],
+    ["2", "How good would a mask have to be?", "Ours", "Signals: Fu, Kadavath, Tian 2023, Gao, Chen, Lightman, Zhang 2025b", "Ceiling, break-even, signals as masks; a verifier mask tested", "5"],
     ["3", "Is a good detector better used to skip the debate?", "Similar work exists", "DOWN, iMAD, early stopping (Eo, Fan, Li, Aggarwal)", "Select-or-Debate; equal-cost head-to-heads; fresh test", "6"],
     ["4", "Does it survive harder conditions?", "Ours, settings borrowed", "Amayuelas 2024; Arora 2023; Grattafiori 2024", "Planted answers; JEE skipping; label-free transfer", "7"],
     ["5", "Is debate worth it at all?", "Already known", "Smit, Zhang 2025a, Choi, Hu, Kaesberg, Wynn", "Pre-registered confirmation; all models and tasks", "8"],
-    ["6", "Can we predict a debate before running it?", "Ours", "Choi, Hu, Kaesberg; Song 2025; Zhang 2025a", "Frozen predictions on 4 models × 3 tasks; agents agree", "9"]];
+    ["6", "Can we predict a debate before running it?", "Ours", "Choi, Hu, Kaesberg; Song 2025; Zhang 2025a", "Frozen predictions; a corrected model; when debate beats a vote", "9"]];
   const rows = [[hdr("#"), hdr("Question"), hdr("Status"), hdr("Earlier work"), hdr("What is ours"), hdr("Part")]]
     .concat(R.map(r => [{ text: r[0], options: { align: "center", bold: true } }, { text: r[1], options: { bold: true } }, st(r[2]),
       { text: r[3] }, { text: r[4] }, { text: r[5], options: { align: "center" } }]));
@@ -495,7 +497,7 @@ section(4, "Is the paper's assumption right?", "Question 1: measure how agents r
     8.65, 5.1, 3.9, 1.45, { fontSize: 14 });
 }
 // ================================================================= part 5
-section(5, "How good would a mask have to be?", "Question 2: the perfect-mask ceiling, the signals, and the break-even", "Part five: question two.", { status: "Ours", earlier: "The signals: Fu 2025, Kadavath 2022, Tian 2023, Gao 2023, Chen 2023, Lightman 2024, Zhang 2025b.", ours: "The perfect-mask ceiling, the break-even curve, the signals compared as masks, and a maths verifier as a mask." });
+section(5, "How good would a mask have to be?", "Question 2: the perfect-mask ceiling, the signals, and the break-even", "Part five: question two.", { status: "Ours", earlier: "The signals: Fu 2025, Kadavath 2022, Tian 2023, Gao 2023, Chen 2023, Lightman 2024, Zhang 2025b.", ours: "The perfect-mask ceiling, the break-even curve, the signals compared as masks, and a pre-registered test of a maths-verifier mask." });
 {
   const s = content("A perfect mask would add 6.5 points; real signals are weak", "Part 5 · Question 2",
     "To find the ceiling we used an oracle: keep exactly the correct answers. On the 976 questions where round 1 is mixed, " +
@@ -549,6 +551,40 @@ section(5, "How good would a mask have to be?", "Question 2: the perfect-mask ce
     border: { type: "solid", pt: 0.75, color: HX.grid }, valign: "middle", objectName: "break-even table" });
   text(s, "Upper bounds: thresholds picked on the test set. The surface itself is good to about ±2 points.",
     7.6, 6.45, 5.1, 0.5, { fontSize: 12, color: HX.muted });
+}
+{
+  const s = content("With a maths verifier, masking finally beats debate", "Part 5 · Question 2",
+    "The break-even said a maths verifier should be good enough, so we tested it with real debates, pre-registered. " +
+    "Mask V hides an answer if the verifier marks any step as wrong, the paper's idea with a better detector. Mask S keeps an " +
+    "answer up to its first wrong step and hides the rest. The threshold was fixed at one half in advance. On all 1,493 maths " +
+    "questions of the old test split, with Qwen-7B and the same first-round answers as before, both masks beat plain debate: " +
+    "plus 2.1 and plus 2.5 points, both confirmed after correcting for three tests. Keeping the right steps adds only 0.4 points, " +
+    "not significant. The verifier hides three quarters of the wrong answers and one in ten right ones, far past the break-even. " +
+    "The gain is about half the surface's upper bound, which fits Part 9's finding that the surface overstates how much debate moves. " +
+    "Limits: maths only, one model, and questions used before, although nothing was tuned on them.");
+  const E = D.e10, acc = E.acc;
+  head(s, "Accuracy on 1,493 maths questions (Qwen-7B)", 0.6, 1.75, 6.2);
+  const ms = [["MAD-M2(S)", "M²(S), paper", FAM.m2], ["MAD-M2(O)", "M²(O), paper", FAM.m2], ["MAD", "Plain debate", FAM.debate],
+    ["SC-8", "Vote of 8", FAM.vote], ["V", "V: hide answers with a wrong step", HX.teal], ["S", "S: keep steps before the first wrong one", HX.teal]];
+  barChart(s, ms.map(m => m[1]), ms.map(m => acc[m[0]]), ms.map(m => m[2]), 0.6, 2.15, 6.2, 4.2,
+    { barDir: "bar", min: 75, max: 83, major: 2, reverse: true, valTitle: "accuracy, %  (GSM8K, MATH, AIME)", name: "verifier mask chart",
+      alt: "Accuracy of masks with the maths verifier against debate and the paper's masks" });
+  text(s, "Verifier: Qwen2.5-Math-PRM-7B step scores; a step is wrong below 0.5, fixed in advance.", 0.6, 6.45, 6.2, 0.35, { fontSize: 11, color: HX.muted });
+  const T = E.tests, hdr = t => ({ text: t, options: { bold: true, color: HX.white, fill: { color: HX.ink }, align: "center" } });
+  const row = (lab, t) => [{ text: lab, options: { bold: true } }, { text: `${fmt1(t.diff)} ${ci(t.ci)}`, options: { align: "center" } },
+    { text: t.holm < 0.001 ? "< 0.001" : t.holm.toFixed(t.holm < 0.01 ? 3 : 2), options: { align: "center" } },
+    { text: t.holm < 0.05 ? "confirmed" : "no difference", options: { align: "center", bold: true, color: t.holm < 0.05 ? HX.teal : HX.slate } }];
+  s.addTable([[hdr("Pre-registered test"), hdr("Points [95% CI]"), hdr("Holm p"), hdr("Verdict")],
+    row("H1 · S − debate", T["S vs MAD"]), row("H2 · S − V", T["S vs V"]), row("H3 · V − debate", T["V vs MAD"])],
+    { x: 7.1, y: 1.8, w: 5.6, colW: [1.75, 1.6, 1.0, 1.25], rowH: 0.45, fontSize: 12, color: HX.ink,
+      border: { type: "solid", pt: 0.75, color: HX.grid }, valign: "middle", objectName: "verifier tests table" });
+  mini(s, 7.1, 3.85, 1.75, 1.35, "76%", "of wrong answers hidden by the verifier", HX.teal);
+  mini(s, 9.0, 3.85, 1.75, 1.35, "10%", "of right answers hidden by mistake", HX.coral);
+  mini(s, 10.9, 3.85, 1.8, 1.35, "+66", "points apart: break-even needs +25", HX.teal);
+  card(s, 7.1, 5.35, 5.6, 1.2, { fill: HX.tealLight, line: HX.tealLight, name: "takeaway" });
+  text(s, [{ text: "The idea of MAD-M² works; its signals do not. ", options: { bold: true, color: HX.teal } },
+    { text: "Most of the gain comes from hiding wrong answers, not from keeping their right steps. Maths only, one model, old questions." }],
+    7.3, 5.47, 5.2, 1.0, { fontSize: 12.5, color: HX.ink });
 }
 // ================================================================= part 6
 section(6, "Is a good detector better used to skip the debate?", "Question 3: Select-or-Debate", "Part six: question three.", { status: "Similar work exists", earlier: "DOWN (Eo et al., 2025), iMAD (Fan et al., 2026), early stopping (Li et al., 2024; Aggarwal et al., 2023), weighted voting (Taubenfeld et al., 2025).", ours: "The Select-or-Debate policy, equal-cost tests against DOWN-style gating and early stopping, and a pre-registered test on fresh questions." });
@@ -828,7 +864,7 @@ section(8, "Is debate worth it at all?", "Question 5: debate against a vote of 8
     "Debate also costs about 1.5 times the tokens of the vote."], 8.65, 2.45, 3.85, 4.1, { fontSize: 14, paraSpaceAfter: 8 });
 }
 // ================================================================= part 9 (E8)
-section(9, "Can we predict a debate before running it?", "Question 6: predict debate for new models and a new task, write it down, then run it", "Part nine: question six.", { status: "Ours", earlier: "When debate beats voting: Choi 2025, Hu 2025, Kaesberg 2025. Checking vs generating: Song 2025. Mixed models: Zhang 2025a.", ours: "Predictions from a measured surface, frozen before the debates were run; the finding that round-2 agents end up agreeing." });
+section(9, "Can we predict a debate before running it?", "Question 6: predict debate for new models and a new task, write it down, then run it", "Part nine: question six.", { status: "Ours", earlier: "When debate beats voting: Choi 2025, Hu 2025, Kaesberg 2025. Checking vs generating: Song 2025. Mixed models: Zhang 2025a.", ours: "Frozen predictions from a measured surface; a corrected model tested on new questions; a condition for when debate beats a vote." });
 const MODN = { qwen7: "Qwen-7B", llama8: "Llama-8B", phi4: "Phi-4-mini", qwen32: "Qwen-32B" };
 const TASKN = { math: "MATH", mmlu_pro: "MMLU-Pro", csqa: "CSQA" };
 const E8 = D.e8_rows, E8S = D.e8_sum;
@@ -969,6 +1005,44 @@ const E8 = D.e8_rows, E8S = D.e8_sum;
     "again and the three vote. Accuracy %, 200 questions per task.", 7.75, 4.4, 4.7, 2.1, { fontSize: 14, color: HX.slate });
 }
 {
+  const s = content("A corrected model misses by 2.2 points on new questions", "Part 9 · Question 6",
+    "We built the three fixes into a new model, fitted only on the earlier data: one agent's accuracy from a less steep surface, " +
+    "agents that tend to agree, and the vote's real behaviour with one right agent. Then we tested it, pre-registered, on 600 new " +
+    "questions with Qwen-7B and Llama-8B on the lab GPU. The corrected model misses by 2.2 points, against 3.0 for the earlier " +
+    "model, and wins the primary per-question test. But simply taking one agent's accuracy does just as well, so the extra " +
+    "modelling of agreement adds nothing measurable. Debate never beats the vote of eight significantly, and loses by 6 points " +
+    "on Llama maths. 26 Llama debates were too long for the 8 GB card and were dropped.");
+  const rows = D.e9_rows, labels = rows.map(r => `${MODN[r.model]} ${TASKN[r.task]}`);
+  s.addChart(pres.charts.BAR, [
+    { name: "Earlier model (B)", labels, values: rows.map(r => 100 * r.B) },
+    { name: "Corrected model (C)", labels, values: rows.map(r => 100 * r.C) },
+    { name: "Measured", labels, values: rows.map(r => 100 * r.MAD) },
+  ], Object.assign({}, AX, { x: 0.6, y: 1.55, w: 6.5, h: 5.2, barDir: "bar", barGrouping: "clustered",
+    chartColors: [HX.gray, HX.teal, FAM.debate], showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: "0",
+    showLegend: true, legendPos: "b", valAxisMinVal: 0, valAxisMaxVal: 100, valAxisMajorUnit: 20, catAxisOrientation: "maxMin",
+    valAxisLineShow: false, catAxisLineShow: false, barGapWidthPct: 35, catAxisLabelFontSize: 11, dataLabelFontSize: 9,
+    showValAxisTitle: true, valAxisTitle: "debate accuracy, % (predicted before any debate)",
+    objectName: "corrected model chart", altText: "Predicted and measured debate accuracy by cell, E9" }));
+  const S9 = D.e9_sum, m = x => (100 * S9.mae[x].mae).toFixed(1);
+  mini(s, 7.4, 1.6, 1.7, 1.4, m("C"), "points: average miss, corrected model", HX.teal);
+  mini(s, 9.25, 1.6, 1.7, 1.4, m("B"), "points: earlier model", HX.slate);
+  mini(s, 11.1, 1.6, 1.6, 1.4, m("Vote-R1(3)"), "points if debate changed nothing", HX.slate);
+  const hdr = t => ({ text: t, options: { bold: true, color: HX.white, fill: { color: HX.ink } } });
+  const v = (t, c) => ({ text: t, options: { bold: true, color: c, align: "center" } });
+  const b = S9.brier.B;
+  s.addTable([[hdr("Pre-registered"), hdr("Result"), hdr("Verdict")],
+    [{ text: "H1 · per-question Brier, C vs B" }, { text: `${S9.brier.C.brier.toFixed(4)} vs ${b.brier.toFixed(4)}; CI of gap above 0` }, v("yes", HX.teal)],
+    [{ text: "H2 · average miss, C vs B, no change" }, { text: "Lower, but 6 cells cannot show it" }, v("not shown", HX.amber)],
+    [{ text: "H3 · C beats one agent's accuracy" }, { text: `Both ${m("C")} points` }, v("no", HX.coral)],
+    [{ text: "H4 · when debate beats the vote of 8" }, { text: `r = ${S9.H4.r.toFixed(2)}; router = always vote` }, v("weakly", HX.amber)]],
+    { x: 7.4, y: 3.2, w: 5.3, colW: [2.15, 2.25, 0.9], rowH: 0.48, fontSize: 11, color: HX.ink,
+      border: { type: "solid", pt: 0.75, color: HX.grid }, valign: "middle", objectName: "E9 hypotheses table" });
+  text(s, "Agents end up agreeing again: one agent's accuracy is within 2.2 points of debate's in every cell.",
+    7.4, 5.75, 5.3, 0.6, { fontSize: 12, color: HX.slate });
+  text(s, "Qwen-7B and Llama-8B · 200 new questions per task · 26 Llama debates too long for the 8 GB card, dropped.",
+    7.4, 6.35, 5.3, 0.5, { fontSize: 10.5, color: HX.muted });
+}
+{
   const s = content("Debate beats a vote of 8 only where wrong answers bunch", "Part 9 · Question 6",
     "A condition from the measured surface, with no new runs. For a question where each first answer is right with chance p, " +
     "the three agents see a binomial number of right answers, and the corrected model says how often debate then ends right. " +
@@ -1012,16 +1086,17 @@ section(10, "Wrap-up", "What we found, what it took, and what stronger results w
 {
   const s = content("What we found, question by question", "Part 10 · Wrap-up",
     "In the order we asked. The paper reproduces but its gain does not hold at full scale. Its assumption has the wrong shape, and " +
-    "masking needs a far better detector than it uses. A good detector is better used to skip the debate, an idea others had and " +
+    "masking needs a far better detector than it uses; a maths verifier is one. A good detector is better used to skip the debate, an idea others had and " +
     "we turned into a tested policy. Masking fails under stress and on other models. Whether debate is worth it depends on the task " +
-    "and the model, which was known. And a measured surface predicts debate on new models to within about four points.");
+    "and the model, which was known. And a measured surface predicts debate on new models to within about four points, about two after correcting it, and explains when debate beats a vote. " +
+    "With a maths verifier, masking does pay.");
   const F = [["Reproduction", "Part 2", "Reproduction", `Matches Table 1 on 100-question samples. On 2,867 questions M²(S) ${fmt1(D.paired_full["MAD-M2(S) vs MAD"].diff)} and M²(O) ${fmt1(D.paired_full["MAD-M2(O) vs MAD"].diff)} points vs debate.`],
     ["The assumption", "Part 4", "Ours", "Wrong shape: one right answer takes an agent from 51% to 98%; wrong answers mainly dilute right ones."],
-    ["Mask quality", "Part 5", "Ours", "A mask must hide wrong answers 25 points more often than right ones to gain 2 points. The paper's signals fall short."],
+    ["Mask quality", "Part 5", "Ours", `A mask must hide wrong answers 25 points more often than right ones. The paper's signals fall short; a maths verifier does not: ${fmt1(D.e10.tests["S vs MAD"].diff)} points over debate.`],
     ["Skipping the debate", "Part 6", "Similar work exists", `Beats both M² variants, ties debate with ${Math.round(100 * (1 - D.e6["SoD-free-cheap"].tok / D.e6.MAD.tok))}% fewer tokens; wins on maths in the fresh test.`],
     ["Harder conditions", "Part 7", "Ours", "One persuasive wrong answer costs debate 18 points; masking fails again on Llama."],
     ["Is debate worth it", "Part 8", "Already known", "Depends on task and model: Qwen wins on MMLU-Pro, loses on maths; Llama never wins."],
-    ["Predicting debate", "Part 9", "Ours", `Frozen predictions miss by ${(100 * D.e8_sum.H1.B.mae).toFixed(1)} points (${(100 * D.e8_sum.H1["Vote-R1(3)"].mae).toFixed(1)} for "no change"); not yet a debate-or-vote rule.`]];
+    ["Predicting debate", "Part 9", "Ours", `Frozen predictions miss by ${(100 * D.e8_sum.H1.B.mae).toFixed(1)} points; a corrected model by ${(100 * D.e9_sum.mae.C.mae).toFixed(1)} on new questions. Debate beats a vote only where wrong answers bunch.`]];
   F.forEach(([h, part, status, b], i) => {
     const x = 0.6 + (i % 4) * 3.07, y = 1.65 + Math.floor(i / 4) * 2.55;
     card(s, x, y, 2.9, 2.4, { name: "finding card" });
@@ -1035,7 +1110,7 @@ section(10, "Wrap-up", "What we found, what it took, and what stronger results w
   });
   card(s, 0.6 + 3 * 3.07, 1.65 + 2.55, 2.9, 2.4, { fill: HX.tealLight, line: HX.tealLight, name: "verdict card" });
   text(s, "In one line", 0.78 + 3 * 3.07, 1.85 + 2.55, 2.6, 0.4, { fontSize: 15, bold: true, color: HX.teal });
-  text(s, "Masking does not help at scale, we can say why, and whether to debate at all is the better question.",
+  text(s, "Masking helps only with a strong checker, we can say why, and whether to debate at all depends on how wrong answers spread.",
     0.78 + 3 * 3.07, 2.3 + 2.55, 2.6, 1.7, { fontSize: 13, color: HX.ink });
 }
 {
@@ -1048,7 +1123,7 @@ section(10, "Wrap-up", "What we found, what it took, and what stronger results w
     "about seven points. Seeing three-point gaps needs about 1,200 questions per cell. Bigger and reasoning models need bigger GPUs, " +
     "mostly for memory and for much longer outputs.");
   [["2 × T4", "16 GB each; sessions ≤ 12 h, 30 GPU-hours a week"], ["52 h", "of notebook sessions over 11 sessions"],
-    ["33 h", "of generation on one 8 GB RTX 3050"], ["~200,000", "generated answers, about 75 million output tokens"]]
+    ["45 h", "of generation on one 8 GB RTX 3050"], ["~220,000", "generated answers, about 84 million output tokens"]]
     .forEach(([b, l], i) => mini(s, 0.6 + i * 3.06, 1.5, 2.9, 1.3, b, l, HX.teal, 26));
   head(s, "How the limits shaped the work", 0.6, 3.0, 5.4);
   bullets(s, ["Memory: 4-bit 7B–8B models; quantization checked on 100 questions; Qwen-32B split across both T4s.",
@@ -1070,8 +1145,8 @@ section(10, "Wrap-up", "What we found, what it took, and what stronger results w
   const s = content("Limitations and next steps", "Part 10 · Wrap-up",
     "The main limits: two main models, both 4-bit; a 4,096-token cap; public benchmarks that may have been seen in training; " +
     "and in Part 9, 200 questions per cell, with the largest model's runs still pending. " +
-    "Of the next steps, two are within our resources and were left for time: fixing the debate model and testing it on new questions, " +
-    "and step-level masking. The rest need more compute or API budget. The last column names the earlier work each one builds on.");
+    "The theory, the corrected debate model and step-level masking were in reach and are now done (Parts 5 and 9). " +
+    "Combining skipping with verifier masking is still in reach. The rest need more compute or API budget. The last column names the earlier work each one builds on.");
   [["Limitations: models and setup", ["Parts 2–6: Qwen 7B and Llama 8B, both 4-bit. A full-precision check on 100 GSM8K questions showed no loss.",
     "Outputs capped at 4,096 tokens (the paper allowed 24,064); this matters for Llama, not Qwen.",
     "Benchmarks are public and may have been seen in training.",
@@ -1091,11 +1166,11 @@ section(10, "Wrap-up", "What we found, what it took, and what stronger results w
     ["Code with tests; GPQA", "Is debate worth most where checking is easy?", "Code sandbox; E8-sized GPU time per task", "Chen 2021; Jain 2025; Rein 2024; Song 2025"],
     ["Head-to-head with adaptive debate", "Does a surface-based router beat DOWN, iMAD, LASE, MasRouter, Minority Sentinel?", "Re-implementations; some need training", "Eo 2025; Fan 2026; Yoa 2026; Yue 2025; He 2026"],
     ["Mixed-model debate at scale", "Which mixes help, e.g. one strong + two weak?", "Two or more 24 GB GPUs", "Zhang 2025a"],
-    ["Theory", "A surface condition for when debate beats the first vote", "No compute", "Choi 2025; Hu 2025"],
-    ["Fix the debate model (in reach)", "Allow for agreeing agents, a flatter surface, the vote's tie rule; test fresh", "~10 GPU-hours", "Our Part 9"],
-    ["Step-level masking (in reach)", "Keep the right steps of a partly wrong answer", "Verifier step scores we already have", "Tian 2026; Zhang 2025b"]];
+    ["Verifier mask: fresh questions, other models", "Does the +2.5 points of Part 5 hold beyond the old test split and Qwen?", "~1 T4 session per 1,000 questions", "Our Part 5; Zhang 2025b"],
+    ["A verifier for other tasks", "Can a general checker do the same for multiple choice?", "A general reward model; Part 5-sized runs", "Lightman 2024; Song 2025"],
+    ["Combine skipping and masking (in reach)", "Skip confident questions (Part 6), mask the rest (Part 5)", "Mostly existing records", "Our Parts 5 and 6"]];
   const rowsN = [[hdr("Next step"), hdr("What it would show"), hdr("What it needs"), hdr("Builds on")]]
-    .concat(NS.map((r, i) => r.map((c, j) => ({ text: c, options: j === 0 ? { bold: true, color: i >= 6 ? HX.teal : HX.ink } : {} }))));
+    .concat(NS.map((r, i) => r.map((c, j) => ({ text: c, options: j === 0 ? { bold: true, color: r[0].includes("in reach") ? HX.teal : HX.ink } : {} }))));
   s.addTable(rowsN, { x: 0.6, y: 3.62, w: 12.1, colW: [3.2, 4.3, 2.6, 2.0], rowH: 0.3, fontSize: 10, color: HX.ink,
     border: { type: "solid", pt: 0.75, color: HX.grid }, valign: "middle", objectName: "next steps table" });
 }

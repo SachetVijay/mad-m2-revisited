@@ -168,6 +168,14 @@ pred = json.load(open(R / "e8/predictions.json"))
 d["e8_pending"] = {name: {"pred_B": c["pred_B"], "SC-8": c["SC-8"]} for name, c in pred["cells"].items()
                    if name not in {r["cell"] for r in d["e8_rows"]}}
 
+# --- E10: verifier mask at answer and step level (pre-registered)
+d["e10"] = json.load(open(R / "e10/results.json"))
+# --- E9: corrected debate model on new questions (pre-registered)
+d["e9_sum"] = json.load(open(R / "e9/summary.json"))
+d["e9_rows"] = [{kk: r[kk] for kk in ("cell", "model", "task", "n", "MAD", "per_agent", "SC-8")} |
+                {x: float(sum(r[x + "_q"]) / len(r[x + "_q"])) for x in ("C", "B", "B_agent", "Vote-R1(3)")} |
+                {"MAD_minus_SC8": r["MAD_minus_SC8"]} for r in json.load(open(R / "e9/results.json"))]
+
 # --- theory: when debate should beat a vote (predictor C, fitted on E8)
 th = json.load(open(R / "theory/debate_gain.json"))
 ps = [r["p"] for r in th["cells"]["qwen7/math"]["curve"]]
@@ -176,7 +184,7 @@ d["theory"] = {"g8": th["g8"], "w3": th["w3"], "p": [round(ps[i], 2) for i in id
                "gain8": {t: [round(100 * sum(th["cells"][f"{m}/{t}"]["curve"][i]["gain8"] for m in ("qwen7", "llama8", "phi4")) / 3, 1)
                              for i in idx] for t in ("math", "mmlu_pro", "csqa")},
                "range8": {c: v["positive_range_sc8"] for c, v in th["cells"].items()},
-               "e8_agreement": th.get("e8_agreement")}
+               "e8_agreement": th.get("e8_agreement"), "e9_agreement": th.get("e9_agreement")}
 
 out =Path(__file__).parent / "data.json"
 json.dump(d, open(out, "w"), indent=1)
