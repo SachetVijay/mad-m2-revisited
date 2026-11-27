@@ -6,6 +6,9 @@ const pptxgen = require("pptxgenjs");
 
 const ROOT = path.resolve(__dirname, "..", "..");
 const D = JSON.parse(fs.readFileSync(path.join(__dirname, "data.json"), "utf8"));
+// speaker script, keyed by slide title (__title__ and __thanks__ for the two title-layout slides)
+const NOTES = JSON.parse(fs.readFileSync(path.join(__dirname, "speaker_notes.json"), "utf8"));
+const NOTES_USED = new Set();
 const OUT = path.join(ROOT, "report", "slides", "MAD-M2_project.pptx");
 const SKILL = process.env.PPTX_SKILL;
 
@@ -134,7 +137,11 @@ function content(title, part, notes) {
           objectName: lab.trim().toLowerCase() + " strip" });
     });
   }
-  if (notes) s.addNotes(notes + (info && info.status ? ` Status: ${info.status}. Earlier work: ${info.earlier} Ours: ${info.ours}` : ""));
+  if (NOTES[title]) { s.addNotes(NOTES[title]); NOTES_USED.add(title); }
+  else {
+    console.warn("no speaker script for slide:", title);
+    if (notes) s.addNotes(notes + (info && info.status ? ` Status: ${info.status}. Earlier work: ${info.earlier} Ours: ${info.ours}` : ""));
+  }
   return s;
 }
 function section(n, title, sub, notes, info) {
@@ -223,8 +230,7 @@ pres.addSection({ title: "Opening" });
   s.addText("Does hiding wrong answers make multi-agent debate better?", { placeholder: "title" });
   s.addText("Reproducing and testing MAD-M² (ICLR 2026), and a cheaper alternative\n" + TEAM + "\nFML course project · December 2026",
     { placeholder: "body" });
-  s.addNotes("This project reproduces the MAD-M² paper from ICLR 2026, checks its claims on full benchmark sets, " +
-    "works out why its idea does not help, and tests a different way to use the same idea.");
+  s.addNotes(NOTES.__title__); NOTES_USED.add("__title__");
 }
 {
   const s = content("The short version", null,
@@ -1224,7 +1230,7 @@ section(10, "Wrap-up", "What we found, what it took, and what stronger results w
   s.addText(TEAM + "\n" +
     "Code, results and the full report are in the project repository: madmm/ (code), results/ (tables), report/ (report and figures).\n" +
     "Every number on these slides is read from the result tables by report/deck/deck_data.py.", { placeholder: "body" });
-  s.addNotes("Questions. The appendix after this slide lists the tools and data we used from earlier work, and the full references.");
+  s.addNotes(NOTES.__thanks__); NOTES_USED.add("__thanks__");
 }
 // ================================================================= appendix
 sectionTitle = "Appendix";
@@ -1312,6 +1318,7 @@ for (let pg = 0; pg < NPG; pg++) {
 
 (async () => {
   fs.mkdirSync(path.dirname(OUT), { recursive: true });
+  for (const k of Object.keys(NOTES)) if (!NOTES_USED.has(k)) console.warn("speaker script matches no slide:", k);
   await pres.writeFile({ fileName: OUT });
   if (SKILL) {
     const { applyTheme } = require(path.join(SKILL, "scripts", "apply_theme.js"));
