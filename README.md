@@ -4,6 +4,7 @@ Course project reproducing *Multi-Agent Debate with Memory Masking* (MAD-M², IC
 
 **Team:** Naveensurya V (26AI60R10), Sachet Vijay (26AI60R16), Swarnotaj Kundu (26AI60R09).
 
+**New to the project? Start here:** [report/onboarding_guide.md](report/onboarding_guide.md) (PDF: [report/onboarding_guide.pdf](report/onboarding_guide.pdf)), a 20-minute read that needs only the original paper.
 **Report:** [report/report.md](report/report.md) (PDF: [report/report.pdf](report/report.pdf)), with figures F1–F6 in [report/figures/](report/figures/).
 **Slides:** [report/slides/MAD-M2_project.pptx](report/slides/MAD-M2_project.pptx) (34 slides: ten parts and an appendix of sources, speaker notes included).
 **Plan:** [Plan.md](Plan.md). **Pre-registration:** [notes/preregistration.md](notes/preregistration.md). **Day-by-day log:** [notes/progress.md](notes/progress.md).

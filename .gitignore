@@ -9,4 +9,4 @@ results/**/*.jsonl
 data/jeebench/data.zip
 data/jeebench/data/responses/
 kaggle/code_ds/madmm/
-report/report.html
+report/*.html

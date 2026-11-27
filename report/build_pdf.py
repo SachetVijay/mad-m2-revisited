@@ -1,10 +1,12 @@
 """Render report/report.md to report/report.html (+ PDF via headless Chrome).
 
-python report/build_pdf.py      (needs the `markdown` package; Chrome for the PDF)
+python report/build_pdf.py                                  (needs the `markdown` package; Chrome for the PDF)
+python report/build_pdf.py report/onboarding_guide.md       any other Markdown file in report/ the same way
 """
 import pathlib
 import re
 import subprocess
+import sys
 
 import markdown
 
@@ -45,10 +47,13 @@ def normalise_lists(md):
     return "\n".join(out)
 
 
-html = markdown.markdown(normalise_lists((HERE / "report.md").read_text()), extensions=["tables", "fenced_code"])
-out = HERE / "report.html"
-out.write_text(f"<!doctype html><html><head><meta charset='utf-8'><title>MAD-M2 report</title><meta name='author' content='Naveensurya V, Sachet Vijay, Swarnotaj Kundu'><style>{CSS}</style></head><body>{html}</body></html>")
+src = pathlib.Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else HERE / "report.md"
+title = "MAD-M2 report" if src.stem == "report" else "MAD-M2 " + src.stem.replace("_", " ")
+html = markdown.markdown(normalise_lists(src.read_text()), extensions=["tables", "fenced_code"])
+out = HERE / f"{src.stem}.html"
+pdf = HERE / f"{src.stem}.pdf"
+out.write_text(f"<!doctype html><html><head><meta charset='utf-8'><title>{title}</title><meta name='author' content='Naveensurya V, Sachet Vijay, Swarnotaj Kundu'><style>{CSS}</style></head><body>{html}</body></html>")
 chrome = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-subprocess.run([chrome, "--headless=new", "--disable-gpu", "--no-pdf-header-footer", f"--print-to-pdf={HERE / 'report.pdf'}",
+subprocess.run([chrome, "--headless=new", "--disable-gpu", "--no-pdf-header-footer", f"--print-to-pdf={pdf}",
                 out.resolve().as_uri()], check=True, capture_output=True)
-print("wrote", HERE / "report.pdf")
+print("wrote", pdf)
