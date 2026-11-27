@@ -47,7 +47,7 @@ def normalise_lists(md):
 
 html = markdown.markdown(normalise_lists((HERE / "report.md").read_text()), extensions=["tables", "fenced_code"])
 out = HERE / "report.html"
-out.write_text(f"<!doctype html><html><head><meta charset='utf-8'><title>MAD-M2 report</title><style>{CSS}</style></head><body>{html}</body></html>")
+out.write_text(f"<!doctype html><html><head><meta charset='utf-8'><title>MAD-M2 report</title><meta name='author' content='Naveensurya V, Sachet Vijay, Swarnotaj Kundu'><style>{CSS}</style></head><body>{html}</body></html>")
 chrome = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 subprocess.run([chrome, "--headless=new", "--disable-gpu", "--no-pdf-header-footer", f"--print-to-pdf={HERE / 'report.pdf'}",
                 out.resolve().as_uri()], check=True, capture_output=True)

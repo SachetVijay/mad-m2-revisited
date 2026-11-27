@@ -29,6 +29,9 @@ const pres = new pptxgen();
 pres.layout = "LAYOUT_WIDE"; // 13.33 x 7.5
 pres.theme = { headFontFace: THEME.headFontFace, bodyFontFace: THEME.bodyFontFace };
 pres.title = "Does hiding wrong answers make multi-agent debate better?";
+pres.author = "Naveensurya V, Sachet Vijay, Swarnotaj Kundu";
+pres.subject = "FML course project: reproducing and testing MAD-M2";
+const TEAM = "Naveensurya V (26AI60R10)  ·  Sachet Vijay (26AI60R16)  ·  Swarnotaj Kundu (26AI60R09)";
 const C = pres.SchemeColor;
 const W = 13.333;
 
@@ -218,7 +221,7 @@ pres.addSection({ title: "Opening" });
 {
   const s = pres.addSlide({ masterName: "TITLE", sectionTitle: "Opening" });
   s.addText("Does hiding wrong answers make multi-agent debate better?", { placeholder: "title" });
-  s.addText("Reproducing and testing MAD-M² (ICLR 2026), and a cheaper alternative\nFML course project · December 2026",
+  s.addText("Reproducing and testing MAD-M² (ICLR 2026), and a cheaper alternative\n" + TEAM + "\nFML course project · December 2026",
     { placeholder: "body" });
   s.addNotes("This project reproduces the MAD-M² paper from ICLR 2026, checks its claims on full benchmark sets, " +
     "works out why its idea does not help, and tests a different way to use the same idea.");
@@ -1218,7 +1221,8 @@ section(10, "Wrap-up", "What we found, what it took, and what stronger results w
 {
   const s = pres.addSlide({ masterName: "TITLE", sectionTitle });
   s.addText("Thank you", { placeholder: "title" });
-  s.addText("Code, results and the full report are in the project repository: madmm/ (code), results/ (tables), report/ (report and figures).\n" +
+  s.addText(TEAM + "\n" +
+    "Code, results and the full report are in the project repository: madmm/ (code), results/ (tables), report/ (report and figures).\n" +
     "Every number on these slides is read from the result tables by report/deck/deck_data.py.", { placeholder: "body" });
   s.addNotes("Questions. The appendix after this slide lists the tools and data we used from earlier work, and the full references.");
 }

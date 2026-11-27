@@ -1,5 +1,5 @@
 Beyond MAD-M²: a 3-week reproduction and extension plan
-Nov 16, 2026 · @Sachet
+Nov 16, 2026 · Naveensurya V, Sachet Vijay, Swarnotaj Kundu
 The plan in brief
 In three weeks, on free hardware, you can deliver three things the paper does not have: a full-scale audit of its results, a measured replacement for its theory, and a masking method whose error detector is tested instead of assumed.
 The idea. MAD-M² treats masking as a prompt trick. This plan treats it as an error-detection problem with two measurable parts:
