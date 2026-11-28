@@ -194,7 +194,7 @@ This was already known from earlier papers; we confirmed it on fresh questions a
 | Path | What's there |
 |---|---|
 | `report/report.md`, `report/report.pdf` | The full report: ten parts in the order above. |
-| `report/slides/MAD-M2_project.pptx` | The deck: 34 slides, with a speaker script in the notes. |
+| `report/slides/MAD-M2_project.pptx` | The deck: a 13-slide, 15-minute talk with a speaker script in the notes, then backup slides for questions. |
 | `madmm/` | All the code. |
 | `results/` | Every result table, one folder per experiment. |
 | `notes/preregistration*.md` | What we promised to test, before testing it. |
