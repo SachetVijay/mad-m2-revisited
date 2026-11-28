@@ -112,3 +112,5 @@
 ## 2026-11-27 to 2026-11-28
 - Team credited everywhere (Naveensurya V, Sachet Vijay, Swarnotaj Kundu); onboarding guide and a full speaker script added.
 - **E8 complete:** the Qwen-32B held-out debates ran on Kaggle after the weekly reset (240 minutes, two T4s, all 1,200 records). Over the 10 blind cells: B MAE 3.6 vs no-change 5.4 (+1.9 [+0.6, +2.6]); H2 still rejected (0 of 4); H4 8 of 10; H6 r = 0.37, router no better than always voting. Qwen-32B was predicted best (misses 1.9, 2.6, 0.1). Masking never beats debate in all 12 cells. No experiments remain open.
+- Framing corrected after a critical read-through: the verifier mask beats debate but not clearly the vote of 8 on maths (+1.3 [0.0, +2.7], p = 0.07, 1.8× the tokens); the E8 forecasts beat "no change" but not the simpler surfaces (3.8, 3.9). Report, guide and deck now say so.
+- Deck reorganised for a 15-minute slot: 13 main slides on the reproduction, why masking fails, the verifier, and when debate pays; every other part moved to backup slides after "Thank you".
