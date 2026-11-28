@@ -264,9 +264,9 @@ def f6(out):
 def f7(out):
     rows = json.load(open(ROOT / "results/e8/results.json"))
     TASKC = {"math": BLUE, "mmlu_pro": ORANGE, "csqa": AQUA}; TASKN = {"math": "MATH", "mmlu_pro": "MMLU-Pro", "csqa": "CSQA"}
-    MARK = {"qwen7": "o", "llama8": "s", "phi4": "^"}; MODN = {"qwen7": "Qwen-7B", "llama8": "Llama-8B", "phi4": "Phi-4-mini"}
+    MARK = {"qwen7": "o", "llama8": "s", "phi4": "^", "qwen32": "D"}; MODN = {"qwen7": "Qwen-7B", "llama8": "Llama-8B", "phi4": "Phi-4-mini", "qwen32": "Qwen-32B"}
     fig, (a1, a2) = plt.subplots(1, 2, figsize=(10.2, 4.3))
-    lo, hi = 20, 90
+    lo, hi = 20, 95
     a1.plot([lo, hi], [lo, hi], color=GRAY, lw=1, ls="--", zorder=1)
     a1.text(hi - 1, hi - 4, "prediction = result", color=INK2, fontsize=7.5, ha="right")
     for r in rows:
@@ -280,7 +280,7 @@ def f7(out):
     a1.legend(loc="upper left", fontsize=7.5, ncol=2, handletextpad=0.3, columnspacing=0.8)
     a1.set_xlim(lo, hi); a1.set_ylim(lo, hi); a1.set_aspect("equal")
     a1.set_xlabel("predicted debate accuracy, % (frozen, surface B)"); a1.set_ylabel("measured debate accuracy, %")
-    titled(a1, "F7a. Predicted vs measured debate, 9 cells", "200 held-out questions each; faded = Qwen-7B cells known in advance")
+    titled(a1, "F7a. Predicted vs measured debate, 12 cells", "200 held-out questions each; faded = Qwen-7B cells known in advance")
     # per-agent accuracy by c, pooled over the 9 cells (weighted by questions)
     txt = open(ROOT / "results/e8/exploratory.md").read()
     acc = {c: [0.0, 0.0, 0] for c in range(4)}
@@ -298,7 +298,7 @@ def f7(out):
         a2.annotate(f"{p_:.0f}", (c, p_), textcoords="offset points", xytext=(8, -10), color=INK2, fontsize=8)
     a2.set_xticks(cs); a2.set_xlabel("right answers among the three first-round answers"); a2.set_ylabel("one round-2 agent right, %")
     a2.set_ylim(0, 105); a2.legend(loc="upper left", fontsize=8)
-    titled(a2, "F7b. One agent's accuracy in round 2", "Pooled over the 9 cells. The surface is too steep: it underrates rescue and overrates keeping")
+    titled(a2, "F7b. One agent's accuracy in round 2", "Pooled over the 12 cells. The surface is too steep: it underrates rescue and overrates keeping")
     fig.tight_layout(); fig.savefig(out / "F7_e8_predictions.png", dpi=180)
 
 
