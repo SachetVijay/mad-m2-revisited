@@ -100,3 +100,15 @@
   - Compute: Kaggle 4 sessions (29.7 h); lab PC about 13 h. Llama grid split lab-forwards / Kaggle-backwards. The lab run died once when WSL shut down after a detached launch (now always launched with the SSH session held open). A stale queued Kaggle version later ran in parallel and used up the weekly GPU quota; the Qwen-32B held-out session also failed its smoke test (32B on one GPU, fixed). Qwen-32B held-out runs pending.
   - Results (9 of 12 cells): H1 B MAE 4.4 vs no-change 6.6 (+2.1 [+0.8, +3.3]); not better than A (4.7) or transfer (4.9). H2 rejected (0 of 3; misses largest on MATH). H4 masking never beats MAD; sign right 5/7. H5 mixed beats its first-round vote, loses to Qwen-7B MAD on MATH (−9.5). H6 r = 0.25, router no better than voting.
   - Exploratory: round-2 agents end on the same answer, so debate tracks per-agent accuracy (no majority step: MAE 3.3); the surface is too steep on new questions; the vote can be right with only one right agent (up to 4.5 points).
+
+## 2026-11-22 to 2026-11-23
+- **Theory** (`madmm/debate_theory.py`): when debate beats the vote of 3 and the vote of 8, from the measured surface. Wrong maths answers scatter (2 of 8 right wins the vote 62% of the time), multiple-choice ones bunch (13% MMLU-Pro, 2% CSQA), so debate beats the vote of 8 only on hard multiple-choice questions. r = 0.63 on E8 bins (fit data), 0.57 on E9 (new).
+- **E9** (pre-registered): corrected debate model C (agreeing agents, refitted surface, the vote's tie rule) on 1,174 new questions, Qwen-7B and Llama-8B on the lab PC. MAE 2.2 vs 3.0 for B; H1 (Brier) confirmed; no better than treating debate as one agent's accuracy. 26 Llama debates over the 8,192-token limit dropped.
+- **E10** (pre-registered): masking with the maths verifier on 1,493 maths questions: step mask +2.5 [+1.3, +3.6], answer mask +2.1 [+0.9, +3.3] over MAD; the first mask to beat debate.
+- **E11** (exploratory): on maths, verifier skipping and verifier masking do not stack (both about 82%); skipping verified agreement saves 20% of tokens at no cost.
+- **E12** (pre-registered): Select-or-Debate's MMLU-Pro rule retuned on 1,194 questions loses 3.8 [−5.8, −1.8] to MAD on 800 test questions; the both-rounds weighted vote is the main cost. On MMLU-Pro, always debate.
+- Fixed a display bug: E8/E9 printed the bootstrap mean instead of the point estimate for MAE differences (intervals unchanged).
+
+## 2026-11-27 to 2026-11-28
+- Team credited everywhere (Naveensurya V, Sachet Vijay, Swarnotaj Kundu); onboarding guide and a full speaker script added.
+- **E8 complete:** the Qwen-32B held-out debates ran on Kaggle after the weekly reset (240 minutes, two T4s, all 1,200 records). Over the 10 blind cells: B MAE 3.6 vs no-change 5.4 (+1.9 [+0.6, +2.6]); H2 still rejected (0 of 4); H4 8 of 10; H6 r = 0.37, router no better than always voting. Qwen-32B was predicted best (misses 1.9, 2.6, 0.1). Masking never beats debate in all 12 cells. No experiments remain open.
