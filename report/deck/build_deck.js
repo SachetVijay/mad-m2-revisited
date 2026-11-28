@@ -107,7 +107,7 @@ const SRC = {
   "The test: predictions written down before any debate": "CommonsenseQA: Talmor et al. (2019) · Phi-4-mini: Abouelenin et al. (2025) · Qwen2.5: Yang et al. (2024) · Llama 3: Grattafiori et al. (2024)",
   "Predictions were close, but not close enough to choose debate or voting": "When debate beats voting: Kaesberg et al. (2025); Choi et al. (2025); Hu et al. (2025)",
   "What the pre-registered test found": "Pre-registration: notes/preregistration_e8.md · mixed agents: Zhang et al. (2025a)",
-  "Masking failed again; mixed models beat their own vote, not the best model": "M²(O): Tian et al. (2026) · heterogeneous agents: Zhang et al. (2025a)",
+  "Masking fails in all 12 cells; mixed models trail the best one": "M²(O): Tian et al. (2026) · heterogeneous agents: Zhang et al. (2025a)",
   "Where the predictions miss: the three agents end up agreeing": "Post hoc analysis, after scoring: results/e8/exploratory.md",
   "Next steps: what each would show and what it needs": "Sources for each step are in the last column and on the reference slides",
   "On Llama-3.1-8B, masking again does not beat debate": "Llama 3: Grattafiori et al. (2024) · quantile mapping: Panofsky & Brier (1968) · debate vs vote: Choi et al. (2025)",
@@ -323,7 +323,7 @@ section(2, "Reproducing the paper", "Same prompts, parser, grader and question s
       "Qwen2.5-Math-PRM-7B (maths verifier)", "Part 9 adds Phi-4-mini and Qwen2.5-32B"]],
     ["Questions", ["GSM8K 1,319 · MATH 488", "MMLU-Pro 1,000 · AIME 24/25 60", "JEEBench 515 · CommonsenseQA (Part 9)",
       "2,867 in the core set: 567 for tuning, 2,300 for testing"]],
-    ["Compute", ["Kaggle 2× T4: 11 sessions, about 52 hours", "Lab PC, RTX 3050 8 GB: JEE, injection test, Llama, Part 9",
+    ["Compute", ["Kaggle 2× T4: 12 sessions, about 56 hours", "Lab PC, RTX 3050 8 GB: JEE, injection test, Llama, Part 9",
       "Official prompts, parser and grader, unchanged", "Hypotheses written down before any test run"]],
   ];
   cols.forEach(([h, items], i) => {
@@ -961,7 +961,7 @@ const E8 = D.e8_rows, E8S = D.e8_sum;
   card(s, 6.6, 4.7, 2.95, 2.15, { name: "models card" });
   text(s, "Models", 6.75, 4.8, 2.65, 0.35, { fontSize: 14, bold: true });
   bullets(s, ["Qwen2.5-7B and Llama-3.1-8B (used earlier), 4-bit", "Phi-4-mini (new), full precision",
-    "Qwen2.5-32B (new), 4-bit: runs pending"], 6.75, 5.2, 2.7, 1.6, { fontSize: 11, paraSpaceAfter: 4 });
+    "Qwen2.5-32B (new), 4-bit, across both T4s"], 6.75, 5.2, 2.7, 1.6, { fontSize: 11, paraSpaceAfter: 4 });
   card(s, 9.75, 4.7, 2.95, 2.15, { name: "tasks card" });
   text(s, "Tasks", 9.9, 4.8, 2.65, 0.35, { fontSize: 14, bold: true });
   bullets(s, ["MATH: free-form maths", "MMLU-Pro: 10-option multiple choice", "CommonsenseQA (new): 5-option multiple choice"],
@@ -988,9 +988,9 @@ const E8 = D.e8_rows, E8S = D.e8_sum;
     valAxisLineShow: false, catAxisLineShow: false, barGapWidthPct: 40, catAxisLabelFontSize: 11, dataLabelFontSize: 10,
     showValAxisTitle: true, valAxisTitle: "debate accuracy, % (200 new questions per cell)",
     objectName: "predicted vs measured chart", altText: "Predicted and measured debate accuracy by cell" }));
-  text(s, "* known in advance, not scored. Qwen-32B: predictions frozen, runs pending.", 0.6, 6.5, 6.3, 0.3, { fontSize: 11, color: HX.muted });
+  text(s, "* known in advance, not scored. Qwen-32B ran last, after the weekly GPU reset.", 0.6, 6.5, 6.3, 0.3, { fontSize: 11, color: HX.muted });
   const ex = D.e8_explore;
-  mini(s, 7.2, 1.6, 1.75, 1.4, `${(100 * E8S.H1.B.mae).toFixed(1)}`, "points: average miss, 7 blind cells", HX.teal);
+  mini(s, 7.2, 1.6, 1.75, 1.4, `${(100 * E8S.H1.B.mae).toFixed(1)}`, "points: average miss, 10 blind cells", HX.teal);
   mini(s, 9.1, 1.6, 1.75, 1.4, `${(100 * E8S.H1["Vote-R1(3)"].mae).toFixed(1)}`, "points if debate changed nothing", HX.slate);
   mini(s, 11.0, 1.6, 1.7, 1.4, `${(100 * ex.B_per_agent).toFixed(1)}`, "points without the independent-vote step (post hoc)", HX.teal);
   head(s, "Where it misses: the three agents end up agreeing", 7.2, 3.15, 5.5, 0.35);
@@ -1021,7 +1021,7 @@ const E8 = D.e8_rows, E8S = D.e8_sum;
     [{ text: "H1 · Full-grid surface predicts debate best" },
       { text: `Misses by ${(100 * H1.B.mae).toFixed(1)} pts; "no change" by ${(100 * H1["Vote-R1(3)"].mae).toFixed(1)}; original grid ${(100 * H1.A.mae).toFixed(1)}` },
       v("partly", HX.amber)],
-    [{ text: "H2 · Debate beats the surface more on multiple choice" }, { text: `0 of 3 models; the biggest misses are on MATH` }, v("rejected", HX.coral)],
+    [{ text: "H2 · Debate beats the surface more on multiple choice" }, { text: `0 of 4 models; the biggest misses are on MATH` }, v("rejected", HX.coral)],
     [{ text: "H3 · Full grid shrinks multiple-choice misses" }, { text: `${(100 * E8S.H3.A).toFixed(1)} → ${(100 * E8S.H3.B).toFixed(1)} pts` }, v("barely", HX.amber)],
     [{ text: "H4 · Sign of masking − debate predicted" }, { text: `${E8S.H4.sign_ok} of ${E8S.H4.n_blind}; masking never significantly better` }, v("yes", HX.teal)],
     [{ text: "H5 · Mixed models ≥ best single model" }, { text: `MATH ${fmt1(100 * H5.math.diff[0])} pts ${ci(H5.math.diff.slice(1).map(x => 100 * x))}` }, v("no", HX.coral)],
@@ -1030,7 +1030,7 @@ const E8 = D.e8_rows, E8S = D.e8_sum;
     border: { type: "solid", pt: 0.75, color: HX.grid }, valign: "middle", objectName: "hypotheses table" });
 }
 {
-  const s = content("Masking failed again; mixed models beat their own vote, not the best model", "Part 9 · Question 6",
+  const s = content("Masking fails in all 12 cells; mixed models trail the best one", "Part 9 · Question 6",
     "Left: the paper's objective mask against plain debate in all nine cells. It never wins by a significant margin, across " +
     "three model families and a task new to the project. Right: three different small models debating together beat a vote of " +
     "their own first answers, but on MATH they lose to Qwen-7B debating with itself.");
@@ -1172,18 +1172,17 @@ section(10, "Wrap-up", "What we found, what it took, and what stronger results w
     "Debate and a vote of eight disagree on about one question in seven, so with 200 questions per cell we can only see gaps of " +
     "about seven points. Seeing three-point gaps needs about 1,200 questions per cell. Bigger and reasoning models need bigger GPUs, " +
     "mostly for memory and for much longer outputs.");
-  [["2 × T4", "16 GB each; sessions ≤ 12 h, 30 GPU-hours a week"], ["52 h", "of notebook sessions over 11 sessions"],
-    ["52 h", "of generation on one 8 GB RTX 3050"], ["~235,000", "generated answers, about 91 million output tokens"]]
+  [["2 × T4", "16 GB each; sessions ≤ 12 h, 30 GPU-hours a week"], ["56 h", "of notebook sessions over 12 sessions"],
+    ["52 h", "of generation on one 8 GB RTX 3050"], ["~240,000", "generated answers, about 92 million output tokens"]]
     .forEach(([b, l], i) => mini(s, 0.6 + i * 3.06, 1.5, 2.9, 1.3, b, l, HX.teal, 26));
   head(s, "How the limits shaped the work", 0.6, 3.0, 5.4);
   bullets(s, ["Memory: 4-bit 7B–8B models; quantization checked on 100 questions; Qwen-32B split across both T4s.",
     "Session length: every run writes checkpoints and resumes; the Llama grid ran forwards on the 8 GB card and backwards on the T4s, then merged.",
     "One pool of eight answers per question, replayed for every method: 8 first-round answers per question instead of 24, and exactly paired comparisons.",
-    "The weekly limit is why the Qwen-32B debates of Part 9 are still pending."], 0.6, 3.45, 5.4, 3.4, { fontSize: 12.5, paraSpaceAfter: 6 });
+    "Weekly limit: a stale queued session used it up once, delaying the Qwen-32B debates of Part 9 by a week."], 0.6, 3.45, 5.4, 3.4, { fontSize: 12.5, paraSpaceAfter: 6 });
   head(s, "What stronger results would need", 6.3, 3.0, 6.4);
   const hdr = t => ({ text: t, options: { bold: true, color: HX.white, fill: { color: HX.ink } } });
   const R = [["Whether debate beats voting for one model and task", "~1,200 questions per cell for a 3-point gap (~2,700 for 2 points); we had 200", "~6× our Part 9 runs: ~120 h on our hardware, or about a day on one 80 GB A100"],
-    ["The Qwen-32B cells of Part 9", "Its held-out debates", "~7 h on two T4s after the weekly reset"],
     ["Stronger open models (70B)", "~40 GB at 4-bit; full precision doubles it", "One 80 GB GPU, or two 48 GB GPUs"],
     ["Reasoning models", "16k–32k-token outputs instead of our 4,096 cap", "5–10× our tokens: about a week on one 80 GB GPU"],
     ["Commercial models", "API access", "Very roughly $50–500 per model per 1,000 questions"]];
@@ -1203,7 +1202,7 @@ section(10, "Wrap-up", "What we found, what it took, and what stronger results w
     "AIME and the JEE test years are too small to separate methods."], 0.6],
    ["Limitations: evidence", ["The surface model resolves about ±2 points, so every policy was confirmed with real runs.",
     "Only the fresh-question test (Part 6) and Part 9 are clean confirmations; the old test split was used several times.",
-    "Part 9: 200 questions per cell gives about ±7 points per cell. The Qwen-32B debates are pending (weekly GPU limit).",
+    "Part 9: 200 questions per cell gives about ±7 points per cell. Phi-4-mini and Qwen-32B appear only in Part 9.",
     "The GSM8K single-agent gap to the paper is unexplained."], 6.75]].forEach(([h, items, x]) => {
     card(s, x, 1.45, 5.95, 2.05, { name: "limits card" });
     text(s, h, x + 0.2, 1.53, 5.5, 0.32, { fontSize: 13, bold: true, color: HX.coral });
