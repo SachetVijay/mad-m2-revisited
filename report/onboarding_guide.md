@@ -36,7 +36,7 @@ We took the MAD-M² paper and asked: **is it true?** Then, each time we got an a
   We also used JEE exam questions and, later, CommonsenseQA (5-option multiple choice).
 - **Same code as the paper:** the official prompts, answer parser and grader, unchanged.
 - **One shared "pool" of answers.** For every question we generated 8 answers once and saved them. Every method reuses them; for example, every debate's round 1 is answers 1–3 from the pool. So all methods start from identical answers, and any difference comes from the method alone. It also saved a lot of compute.
-- **Hardware:** free Kaggle notebooks (two 16 GB T4 GPUs, about 52 hours) and a lab PC with an 8 GB GPU (about 52 hours). In total about 235,000 generated answers.
+- **Hardware:** free Kaggle notebooks (two 16 GB T4 GPUs, about 56 hours) and a lab PC with an 8 GB GPU (about 52 hours). In total about 240,000 generated answers.
 - **Honesty rules.** We split the questions into a *tuning* set (567), where we were allowed to tune, and a *test* set (2,300), used only for final numbers. For the most important tests we also **pre-registered**: we wrote down and committed in git exactly what we would test, and what would count as success, *before* running anything. Results that were not planned this way are labelled **exploratory**. When a test set had been used too often, we drew **fresh questions** never used before.
 
 ## 4. The story, question by question
@@ -143,9 +143,9 @@ This was already known from earlier papers; we confirmed it on fresh questions a
   - on new questions.
 
   We committed the predictions, then ran the debates.
-- **Result:** predictions missed by 4.4 points on average, against 6.6 for simply assuming "debate changes nothing".
+- **Result:** predictions missed by 3.6 points on average, against 5.4 for simply assuming "debate changes nothing". The biggest model, Qwen-32B, was predicted best (misses of 0.1 to 2.6 points).
   - Good, but not precise enough to pick debate or voting for a given model and task.
-  - Masking failed again in every one of the 9 model-task combinations, called "cells", that have run so far.
+  - Masking failed again in all 12 model-task combinations, called "cells".
 - **Why they missed:** the three agents don't vote independently. After reading the same answers they usually agree, so debate behaves like a single agent.
 - **A corrected model** that accounts for this missed by only 2.2 points on 1,174 further new questions (pre-registered).
 - **When debate beats voting.** The surface also tells us when debate should beat a vote of 8. The key is how wrong answers spread:
@@ -209,6 +209,6 @@ Folders and commits use experiment codes. This is what each one means:
 | E7, `jee`, `llama` | Planted answer; JEE; Llama | 7 |
 | E8, E9, `theory` | Prediction test; corrected model; when debate beats a vote | 9 |
 
-## 8. Still pending
+## 8. Status
 
-The Qwen2.5-32B part of the prediction test (Question 6, 3 of 12 cells) is waiting for the weekly Kaggle GPU quota to reset. Its predictions are already frozen. Once it runs, the Part 9 numbers will be updated.
+Everything is done. The last runs, Qwen-32B in the prediction test, finished on 28 November 2026; every number in the report, slides and this guide includes them.
