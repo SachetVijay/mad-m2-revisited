@@ -42,15 +42,27 @@ c = right answers among the three first-round answers shown to the round-2 agent
 | phi4/csqa | 1 | 37 | 51 | 42 | 51 | 39 | 54 |
 | phi4/csqa | 2 | 45 | 82 | 85 | 82 | 93 | 93 |
 | phi4/csqa | 3 | 79 | 97 | 99 | 99 | 100 | 100 |
+| qwen32/math | 0 | 34 | 2 | 2 | 3 | 0 | 6 |
+| qwen32/math | 1 | 18 | 54 | 31 | 56 | 24 | 67 |
+| qwen32/math | 2 | 19 | 88 | 97 | 84 | 100 | 95 |
+| qwen32/math | 3 | 129 | 100 | 100 | 100 | 100 | 100 |
+| qwen32/mmlu_pro | 0 | 64 | 9 | 7 | 9 | 2 | 0 |
+| qwen32/mmlu_pro | 1 | 28 | 50 | 38 | 50 | 33 | 39 |
+| qwen32/mmlu_pro | 2 | 26 | 86 | 92 | 85 | 98 | 88 |
+| qwen32/mmlu_pro | 3 | 82 | 99 | 100 | 99 | 100 | 100 |
+| qwen32/csqa | 0 | 18 | 0 | 0 | 0 | 0 | 0 |
+| qwen32/csqa | 1 | 7 | 57 | 23 | 57 | 17 | 43 |
+| qwen32/csqa | 2 | 26 | 86 | 98 | 88 | 100 | 92 |
+| qwen32/csqa | 3 | 149 | 100 | 100 | 100 | 100 | 100 |
 
-## Mean absolute error of predicted debate accuracy over the 7 blind cells
+## Mean absolute error of predicted debate accuracy over the 10 blind cells
 
 | Predictor | MAE (points) |
 |---|---|
-| B, majority of 3 independent agents (pre-registered) | 4.4 |
-| B, no majority step: debate = mean per-agent accuracy (post hoc) | 3.3 |
-| A, no majority step (post hoc) | 3.7 |
-| no change: debate = first-round vote of 3 | 6.6 |
+| B, majority of 3 independent agents (pre-registered) | 3.6 |
+| B, no majority step: debate = mean per-agent accuracy (post hoc) | 2.6 |
+| A, no majority step (post hoc) | 2.9 |
+| no change: debate = first-round vote of 3 | 5.4 |
 
 ## Debate right with only one right agent (blind cells)
 
@@ -63,3 +75,6 @@ c = right answers among the three first-round answers shown to the round-2 agent
 | phi4/math | 47.0 | 44.5 | 2.5 |
 | phi4/mmlu_pro | 42.5 | 41.0 | 1.5 |
 | phi4/csqa | 67.5 | 67.5 | 0.0 |
+| qwen32/math | 78.0 | 77.5 | 0.5 |
+| qwen32/mmlu_pro | 61.5 | 61.5 | 0.0 |
+| qwen32/csqa | 88.0 | 88.0 | 0.0 |

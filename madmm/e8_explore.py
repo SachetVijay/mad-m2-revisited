@@ -18,7 +18,7 @@ from madmm import analysis as A
 from madmm import core
 from madmm import e8 as e
 
-MODELS = ["qwen7", "llama8", "phi4"]
+MODELS = ["qwen7", "llama8", "phi4", "qwen32"]
 
 
 def per_agent(model, its):
