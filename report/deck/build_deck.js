@@ -89,6 +89,7 @@ const SRC = {
   "On MMLU-Pro keep debating; on maths, skip or mask": "Pre-registration: notes/preregistration_e12.md · results/e12/results.md, results/e11/results.md",
   "A maths verifier makes masking beat debate, but not voting": "Verifier: Zhang et al. (2025b) · masking: Tian et al. (2026) · pre-registration: notes/preregistration_e9_e10.md · tokens: results/e11/results.md",
   "Three takeaways, and what they do not show": "Details for every point are in the report and the backup slides",
+  "Select-or-Debate: debate's accuracy at 40% fewer tokens": "DOWN: Eo et al. (2025) · iMAD: Fan et al. (2026) · ESC: Li et al. (2024) · fresh test: notes/preregistration_v3.md",
   "Limitations and next steps": "Sources for each next step are in the last column and on the reference slides",
   "How debate works, and what MAD-M² changes": "Debate: Du et al. (2024). MAD-M²: Tian et al. (2026).",
   "The paper's claim, and what we checked first": "Assumption 2.1 and Table 1: Tian et al. (2026).",
@@ -238,17 +239,17 @@ def("title", () => {
 def("short", () => {
   const s = content("The short version", null,
     "Three messages: the paper's gain does not hold, masking needs a far better detector, and debate pays only on some tasks.");
-  const pf = D.paired_full, dv = D.dvv;
+  const pf = D.paired_full;
   stat(s, 0.6, 1.75, 2.85, `${fmt1(pf["MAD-M2(S) vs MAD"].diff)} / ${fmt1(pf["MAD-M2(O) vs MAD"].diff)}`,
     "points for the paper's two masks vs plain debate, all 2,867 questions (not significant)", HX.coral, 28);
   stat(s, 3.65, 1.75, 2.85, `${D.surface["0,0"].toFixed(0)}% → ${D.surface["1,0"].toFixed(0)}%`,
     "accuracy on hard questions once an agent sees one right answer", HX.teal, 28);
   stat(s, 6.7, 1.75, 2.85, "+25 pts", "how much more often a mask must hide wrong answers than right ones, to gain 2 points", HX.teal, 28);
-  stat(s, 9.75, 1.75, 2.95, `${fmt1(dv["qwen7_full|mmlu_pro"].diff)} / ${fmt1(dv["qwen7_full|math"].diff)}`,
-    "debate minus a vote of 8 answers, Qwen-7B: MMLU-Pro / MATH", HX.teal, 28);
+  stat(s, 9.75, 1.75, 2.95, `${Math.round(100 * (1 - D.e6["SoD-free-cheap"].tok / D.e6.MAD.tok))}% fewer`,
+    "tokens for our Select-or-Debate at debate's accuracy; it beats both MAD-M² variants", HX.teal, 28);
   text(s, "Three messages", 0.6, 4.05, 6, 0.4, { fontSize: 18, bold: true });
   const msgs = [["The paper's gain does not hold", "It reproduces on the paper's 100-question samples, but not on the full sets, a second model, or 12 new model-task cells."],
-    ["Masking needs a strong checker", "The paper's signals are far too weak; we measured how strong is enough. A maths verifier is, and beats debate, though only ties a vote of 8."],
+    ["A detector must be strong", "We measured how strong. A maths verifier is, and makes masking beat debate. A good detector is better used to skip the debate."],
     ["Debate pays where wrong answers bunch", "On multiple choice, not on maths. We can forecast debate's accuracy before running it, but not yet when it beats voting."]];
   msgs.forEach(([h, b], i) => {
     const x = 0.6 + i * 4.1;
@@ -257,7 +258,7 @@ def("short", () => {
     text(s, h, x + 0.7, 4.6, 3.2, 0.55, { fontSize: 15, bold: true, valign: "middle" });
     text(s, b, x + 0.7, 5.2, 3.2, 1.2, { fontSize: 12.5, color: HX.slate });
   });
-  text(s, "Also in the report and the backup slides: Select-or-Debate, stress tests, and a corrected model of debate.",
+  text(s, "Twelve more results we had no time for are on the last slide; everything is in the report.",
     0.6, 6.5, 12.1, 0.35, { fontSize: 12, color: HX.muted, italic: true });
 });
 // ================================================================= part 1
@@ -604,6 +605,70 @@ def("verifier", () => {
 });
 // ================================================================= part 6
 section(6, "Is a good detector better used to skip the debate?", "Question 3: Select-or-Debate", "Part six: question three.", { status: "Similar work exists", earlier: "DOWN (Eo et al., 2025), iMAD (Fan et al., 2026), early stopping (Li et al., 2024; Aggarwal et al., 2023), weighted voting (Taubenfeld et al., 2025).", ours: "The Select-or-Debate policy, equal-cost tests against DOWN-style gating and early stopping, and a pre-registered test on fresh questions." });
+def("sod_main", () => {
+  // one-slide version of Part 6 for the main talk; the detailed slides are in the backup
+  const s = content("Select-or-Debate: debate's accuracy at 40% fewer tokens", "Part 6 · Question 3", "Select-or-Debate in one slide.");
+  const steps = [["Score", "A learned combiner rates each first answer"], ["Stop", "All three agree and score high"],
+    ["Select", "One answer scores very high: take it"], ["Debate", "Round 2 with only the well-scored answers"], ["Vote", "Score-weighted, over both rounds"]];
+  steps.forEach(([h, b], i) => {
+    const x = 0.6 + i * 2.47, teal = i === 1 || i === 2;
+    card(s, x, 1.75, 2.22, 0.95, { fill: teal ? HX.tealLight : HX.light, name: "step card" });
+    text(s, h, x + 0.15, 1.8, 1.95, 0.32, { fontSize: 14, bold: true, color: teal ? HX.teal : HX.ink });
+    text(s, b, x + 0.15, 2.13, 1.95, 0.55, { fontSize: 10.5, color: HX.slate });
+    if (i < 4) s.addShape(pres.shapes.RIGHT_ARROW, { x: x + 2.235, y: 2.1, w: 0.22, h: 0.25, fill: { color: HX.gray }, line: { color: HX.gray }, objectName: "arrow" });
+  });
+  const E = D.e6, P = D.e6_prereg, B = D.baselines;
+  const nm = { "MAD": ["MAD", "debate"], "MAD-M2(S)": ["M²(S)", "m2"], "MAD-M2(O)": ["M²(O)", "m2"], "SC-8": ["Vote of 8", "vote"],
+    "SoD-free-cheap": ["Ours, cheap", "ours"], "SoD-full-acc": ["Ours, full", "ours"] };
+  const pos = { "SC-8": "b", "MAD-M2(O)": "r", "SoD-free-cheap": "t", "SoD-full-acc": "t", "MAD": "r", "MAD-M2(S)": "b" };
+  const pts = Object.entries(nm).map(([m, [l, f]]) => ({ label: `${l} ${E[m].acc.toFixed(1)}`, x: E[m].tok / 1000, y: E[m].acc, fam: f, pos: pos[m] }));
+  scatter(s, pts, 0.6, 2.9, 7.6, 4.0, { famNames: { debate: "Plain debate", m2: "MAD-M²", vote: "Voting", ours: "Select-or-Debate" },
+    ymin: 64, ymax: 70, ymajor: 2, xmax: 9, xmajor: 1, name: "test accuracy vs tokens", alt: "Test accuracy against tokens with our method" });
+  const hdr = t => ({ text: t, options: { bold: true, color: HX.white, fill: { color: HX.ink }, align: "center" } });
+  const dl = "DOWN-style gate (ptrue >= 0.999), tuned for <= 60% of MAD cost", es = "ESC, window 4, tuned for <= MAD cost";
+  const pv = v => (v < 0.001 ? "< 0.001" : Number(v).toFixed(v < 0.01 ? 3 : 2));
+  const row = (n, d, pval, good) => [{ text: n }, { text: `${fmt1(d)}`, options: { align: "center", bold: true, color: good ? HX.teal : HX.slate } },
+    { text: pval, options: { align: "center" } }];
+  s.addTable([[hdr("2,300 test questions"), hdr("Points"), hdr("p")],
+    row("Full vs M²(S), pre-registered", P["SoD-full-acc vs MAD-M2(S)"].diff, "Holm " + pv(P["SoD-full-acc vs MAD-M2(S)"].holm), true),
+    row("Full vs M²(O), pre-registered", P["SoD-full-acc vs MAD-M2(O)"].diff, "Holm " + pv(P["SoD-full-acc vs MAD-M2(O)"].holm), true),
+    row("Full vs plain debate", E["SoD-full-acc"].diff, pv(E["SoD-full-acc"].p), false),
+    row("Cheap vs DOWN-style gate, same cost", B[dl].cheap_minus, pv(B[dl].cheap_p), true),
+    row("Cheap vs early stopping, same cost", B[es].cheap_minus, pv(B[es].cheap_p), true)],
+    { x: 8.5, y: 2.9, w: 4.2, colW: [2.45, 0.7, 1.05], rowH: 0.38, fontSize: 11, color: HX.ink,
+      border: { type: "solid", pt: 0.75, color: HX.grid }, valign: "middle", objectName: "comparisons" });
+  const FT = D.fresh_tests, f = D.fresh.all["SoD3-acc"];
+  card(s, 8.5, 5.3, 4.2, 1.55, { fill: HX.coralLight, line: HX.coralLight, name: "caveat" });
+  text(s, [{ text: "On 1,000 fresh questions (pre-registered): ", options: { bold: true, color: HX.coral } },
+    { text: `level with debate overall (${fmt1(f.diff)} ${ci(f.ci)}). It wins on maths (${fmt1(FT["SoD3-acc − MAD, MATH"].diff)}, Holm p = ${FT["SoD3-acc − MAD, MATH"].holm}); on MMLU-Pro, keep debating.` }],
+    8.7, 5.4, 3.85, 1.4, { fontSize: 11.5, color: HX.ink });
+});
+def("more", () => {
+  const s = content("What else we did, in the report", "Wrap-up", "What else we did.");
+  const M = [["A perfect-mask ceiling", "Keeping only right answers would add 6.5 points; the paper's masks reach none of it.", "Part 5"],
+    ["Eight detectors compared", "The paper's signals tell right from wrong at 0.64 (0.5 = coin flip); a maths verifier at 0.91.", "Part 5"],
+    ["A grading flaw in the code", "One in six MMLU-Pro answers is marked wrong for its format; fixing it adds 8–10 points to every method.", "Part 2"],
+    ["Step-level masking", "Keeping the right steps of a wrong answer adds 0.4 points; skipping agreed questions saves 20% of tokens.", "Parts 5–6"],
+    ["Select-or-Debate in depth", "Ablations: the score-weighted vote over both rounds matters most. Retuning for MMLU-Pro on 800 more questions did not help.", "Part 6"],
+    ["JEE with negative marking", "Our detector's skip rule gains marks where JEEBench's own rule loses them (not significant).", "Part 7"],
+    ["A second model family", "On Llama-3.1-8B masking fails again, and our detector moves across without any Llama labels.", "Part 7"],
+    ["Debate vs voting everywhere", "Confirms earlier work: debate wins on MMLU-Pro for Qwen, loses on maths, never wins for Llama.", "Part 8"],
+    ["Mixed-model debate", "Three different models debating together lose to the best model's own debate on MATH by 9.5 points.", "Part 9"],
+    ["A corrected model of debate", "Allowing for agents agreeing, it misses by 2.2 points on 1,174 more new questions (pre-registered).", "Part 9"],
+    ["Five pre-registered test plans", "Hypotheses and analyses frozen in git before each confirmatory run, including the ones that failed.", "notes/"],
+    ["What it took", "About 240,000 answers and 92 million tokens on two free T4 GPUs and one 8 GB card.", "Part 10"]];
+  M.forEach(([h, b, part], i) => {
+    const x = 0.6 + (i % 4) * 3.05, y = 1.55 + Math.floor(i / 4) * 1.6;
+    card(s, x, y, 2.9, 1.48, { name: "highlight card" });
+    text(s, h, x + 0.15, y + 0.1, 2.1, 0.32, { fontSize: 12.5, bold: true });
+    text(s, part, x + 2.1, y + 0.12, 0.65, 0.28, { fontSize: 9.5, color: HX.muted, align: "right" });
+    text(s, b, x + 0.15, y + 0.45, 2.6, 1.0, { fontSize: 10.5, color: HX.slate });
+  });
+  card(s, 0.6, 6.35, 12.1, 0.52, { fill: HX.tealLight, line: HX.tealLight, name: "report banner" });
+  text(s, [{ text: "Everything is in the report ", options: { bold: true, color: HX.teal } },
+    { text: "(report/report.pdf): every method, number, test and limitation. Backup slides after this cover the main ones." }],
+    0.8, 6.35, 11.7, 0.52, { fontSize: 13, valign: "middle", color: HX.ink });
+});
 def("sod", () => {
   const s = content("Select-or-Debate: decide per question whether to debate", "Part 6 · Question 3",
     "Score the three first-round answers with a learned combiner. If they agree and the score is high, stop. If one answer " +
@@ -1321,8 +1386,9 @@ def("takeaway", () => {
   const pf = D.paired_full, sv = D.e10.reference["S vs SC-8"], H1 = D.e8_sum.H1;
   const T3 = [["The paper's gain does not hold", `On 2,867 questions the masks are ${fmt1(pf["MAD-M2(S) vs MAD"].diff)} and ${fmt1(pf["MAD-M2(O) vs MAD"].diff)} points vs debate. ` +
       "In 12 new model-task cells, up to 32B, masking never wins significantly."],
-    ["Masking needs a strong checker", "One right answer nearly decides the outcome, so a mask must hide wrong answers 25 points more often than right ones. " +
-      `A maths verifier does: ${fmt1(D.e10.tests["S vs MAD"].diff)} points over debate, but only ${fmt1(sv.diff)} (not significant) over a vote of 8.`],
+    ["A detector must be strong", "One right answer nearly decides the outcome, so a mask must hide wrong answers 25 points more often than right ones. " +
+      `A maths verifier does: ${fmt1(D.e10.tests["S vs MAD"].diff)} over debate, ${fmt1(sv.diff)} (not significant) over a vote of 8. ` +
+      `Used to skip debates, a detector ties debate at ${Math.round(100 * (1 - D.e6["SoD-free-cheap"].tok / D.e6.MAD.tok))}% fewer tokens.`],
     ["Debate pays where wrong answers bunch", "Multiple choice yes, maths no: scattered wrong answers let a vote rescue hard questions. " +
       `Frozen forecasts miss by ${(100 * H1.B.mae).toFixed(1)} points (simpler ones ${(100 * H1.A.mae).toFixed(1)}), not yet enough to pick debate or voting.`]];
   T3.forEach(([h, b], i) => {
@@ -1336,26 +1402,25 @@ def("takeaway", () => {
   card(s, 0.6, 4.65, 12.1, 1.75, { fill: HX.white, line: HX.grid, name: "limits card" });
   text(s, "What this does not show", 0.85, 4.77, 6, 0.35, { fontSize: 15, bold: true, color: HX.coral });
   bullets(s, ["Small models: 3.8B to 32B, mostly 4-bit; no reasoning models; outputs capped at 4,096 tokens.",
-    "The verifier result covers one model, maths only, and questions earlier parts had used."], 0.85, 5.2, 5.75, 1.15, { fontSize: 12.5, paraSpaceAfter: 4 });
+    "The verifier result covers one model and maths only; Select-or-Debate's fresh test held on maths only."], 0.85, 5.2, 5.75, 1.15, { fontSize: 12.5, paraSpaceAfter: 4 });
   bullets(s, ["200 questions per cell can only see gaps of about 7 points between debate and voting.",
     "Public benchmarks may have been seen in training."], 6.85, 5.2, 5.65, 1.15, { fontSize: 12.5, paraSpaceAfter: 4 });
-  text(s, "Also tested: Select-or-Debate (ties debate at 40% fewer tokens; its fresh-question test held on maths only), persuasive wrong answers, JEE, a corrected debate model.",
-    0.6, 6.5, 12.1, 0.4, { fontSize: 11.5, color: HX.muted, italic: true });
 });
 
 // ================================================================= running order
-// The main talk is 12 content slides for a 15-minute slot. Everything after "Thank you" is backup for questions.
+// The main talk is 13 content slides for a 15-minute slot. Everything after "Thank you" is backup for questions.
 // A number next to a slide puts that report part's "earlier work / ours" strip on it.
 const ORDER = [
   ["Opening", ["title", "short"]],
-  ["The paper, reproduced at full scale", ["paper", "protocol", "fullscale"]],
+  ["The paper, reproduced at full scale", ["paper", "fullscale"]],
   ["Why masking fails, and when it works", [["assumption", 4], ["breakeven", 5], "verifier"]],
-  ["When debate pays, and predicting it", [["dvv", 8], ["e8_design", 9], "e8_results", "theory"]],
-  ["Wrap-up", ["takeaway", "thanks"]],
-  ["Backup: reproduction", ["setup", "side", "questions"]],
+  ["A better use of the detector", [["sod_main", 6], ["persuasive", 7]]],
+  ["Predicting debate", [["e8_design", 9], "e8_results", "theory"]],
+  ["Wrap-up", ["takeaway", "more", "thanks"]],
+  ["Backup: reproduction", ["protocol", "setup", "side", "questions"]],
   ["Backup: masking", ["perfect"]],
-  ["Backup: Select-or-Debate", [["sod", 6], "sod_results", "sod_gates", "sod_fresh", "sod_retune"]],
-  ["Backup: harder conditions", [["persuasive", 7], "jee", "llama"]],
+  ["Backup: Select-or-Debate", ["sod", "sod_results", "sod_gates", "sod_fresh", "sod_retune"]],
+  ["Backup: harder conditions", ["jee", "llama", ["dvv", 8]]],
   ["Backup: predicting debate", ["e8_hyp", "e8_mask", "e9"]],
   ["Backup: wrap-up", ["found", "took", "limits"]],
   ["Appendix", ["tools", ...Array.from({ length: NPG }, (_, i) => "refs" + i)]],
