@@ -11,7 +11,7 @@ This guide assumes you have read the MAD-M² paper and nothing else. After about
 We took the MAD-M² paper and asked: **is it true?** Then, each time we got an answer, we asked the next obvious question.
 
 - **The paper's claim doesn't hold up.** Hiding "wrong-looking" answers before round 2 gives no gain once you test on all the questions instead of small samples.
-- **The idea is fine; the detector is the problem.** The paper's ways of spotting wrong answers are barely better than a coin flip. With a much better detector, a maths "verifier", masking does beat debate.
+- **The idea is fine; the detector is the problem.** The paper's ways of spotting wrong answers are barely better than a coin flip. With a much better detector, a maths "verifier", masking does beat debate, though on maths it is only level with a plain vote of 8 answers.
 - **A good detector is often better used to skip the debate.** Our method, Select-or-Debate, matches debate with 40% fewer tokens.
 - **Debate itself is only sometimes worth it.** It helps on hard multiple-choice questions and not on maths, where simply voting over 8 answers is as good and cheaper. We worked out why.
 
@@ -83,8 +83,9 @@ We took the MAD-M² paper and asked: **is it true?** Then, each time we got an a
   - **Hiding any answer with a wrong step:** +2.1 points over debate.
   - **Keeping each answer up to its first wrong step:** +2.5 points over debate.
   - **Significance:** both are significant, and the first time any mask beat debate in our project.
+  - **But not better than voting:** on maths a plain vote of 8 is already ahead of debate. The best mask beats the vote by only 1.3 points, which is not significant, and uses almost twice the compute.
   - **Caveats:** maths only, one model, and questions we had used before.
-- **Takeaway:** the idea of MAD-M² works; its detectors don't.
+- **Takeaway:** the idea of MAD-M² works with a strong enough detector; its own detectors are too weak. It doesn't make masked debate the best choice on maths.
 
 ### Question 3: Is a good detector better used to skip the debate? (Part 6)
 
@@ -144,7 +145,8 @@ This was already known from earlier papers; we confirmed it on fresh questions a
 
   We committed the predictions, then ran the debates.
 - **Result:** predictions missed by 3.6 points on average, against 5.4 for simply assuming "debate changes nothing". The biggest model, Qwen-32B, was predicted best (misses of 0.1 to 2.6 points).
-  - Good, but not precise enough to pick debate or voting for a given model and task.
+  - **The catch:** two simpler versions of the prediction do about as well (3.8 and 3.9 points), so our extra detail isn't shown to help.
+  - **Not yet useful for choosing:** it can't tell when debate beats a vote of 8. Following the predictions does no better than always voting.
   - Masking failed again in all 12 model-task combinations, called "cells".
 - **Why they missed:** the three agents don't vote independently. After reading the same answers they usually agree, so debate behaves like a single agent.
 - **A corrected model** that accounts for this missed by only 2.2 points on 1,174 further new questions (pre-registered).
@@ -157,7 +159,7 @@ This was already known from earlier papers; we confirmed it on fresh questions a
 
 1. **MAD-M² as published doesn't help:** −0.5 and −0.9 points on 2,867 questions. Its detectors are barely better than a coin flip (0.64).
 2. **One right answer is almost all an agent needs:** 51% → 98%. Wrong answers mostly just dilute the right ones.
-3. **Masking works with a strong checker.** A maths verifier makes it beat debate by 2.5 points.
+3. **Masking works with a strong checker, but only just.** A maths verifier makes it beat debate by 2.5 points; a plain vote of 8 is about as good on maths.
 4. **Whether to debate depends on the task:** yes for hard multiple choice; no for maths, where a vote of 8 is as good and cheaper. Wrong answers scatter on maths and bunch on multiple choice.
 5. **We tested honestly.** Key claims were pre-registered and checked on fresh questions, and we report our negative results too.
 
