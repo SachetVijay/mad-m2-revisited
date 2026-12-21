@@ -1,0 +1,36 @@
+cff-version: 1.2.0
+message: "If you use this code or these results, please cite them as below."
+title: "MAD-M² revisited: when does hiding wrong answers help multi-agent debate?"
+type: software
+authors:
+  - given-names: Naveensurya
+    family-names: V
+  - given-names: Sachet
+    family-names: Vijay
+  - given-names: Swarnotaj
+    family-names: Kundu
+repository-code: "https://github.com/SachetVijay/mad-m2-revisited"
+license: MIT
+date-released: 2026-12-22
+keywords:
+  - multi-agent debate
+  - large language models
+  - reproducibility
+  - negative results
+  - self-consistency
+abstract: >-
+  A full-scale, pre-registered re-examination of Multi-Agent Debate with Memory
+  Masking (MAD-M², ICLR 2026). On 2,867 questions the paper's masks do not beat
+  plain debate. We measure how agents react to right and wrong answers, derive
+  how good a mask must be to pay off, test a maths-verifier mask and a
+  detector-based policy that skips the debate, and test, with frozen
+  predictions on four models and three tasks, when debate beats a simple vote.
+references:
+  - type: conference-paper
+    title: "Multi-Agent Debate with Memory Masking"
+    authors:
+      - name: "Tian et al."
+    conference:
+      name: "International Conference on Learning Representations (ICLR)"
+    year: 2026
+    url: "https://arxiv.org/abs/2603.20215"
