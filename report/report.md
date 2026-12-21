@@ -67,7 +67,7 @@ Part 2 answers both. The questions that followed, and who asked them before us, 
 | Sampling | temperature 1.0, top-p 1.0, up to 4,096 output tokens |
 | Questions | GSM8K 1,319 · MATH 488 · MMLU-Pro 1,000 · AIME 24/25 60 · JEEBench 515 (sources in Part 3). Part 6 adds 1,000 fresh MATH and MMLU-Pro questions; Part 9 adds 350 per task from MATH, MMLU-Pro and CommonsenseQA (dev split; Talmor et al., 2019) |
 | Split | 567 questions for tuning, 2,300 for testing (hash split, fixed in advance) |
-| Code | the official repository's prompts, answer parser and grader, unchanged; generation with vLLM (Kwon et al., 2023) |
+| Code | the official repository's prompts, answer parser and grader, unchanged apart from import paths; generation with vLLM (Kwon et al., 2023) |
 | Compute | Two NVIDIA T4 GPUs (16 GB each) in 12 notebook sessions, about 56 hours; one RTX 3050 (8 GB), about 52 hours. Part 10 has the details |
 
 We wrote down the hypotheses and the main comparisons before any test-split run (`notes/preregistration.md`).
@@ -989,7 +989,7 @@ AIME 2024 and 2025 problems are from the American Invitational Mathematics Exami
 
 ## Appendix: reproducibility
 **Code.**
-- `madmm/` holds all code. The official prompts, parser and grader are vendored unchanged in `madmm/ref_src/`.
+- `madmm/` holds all code. The official prompts, parser and grader are copied into `madmm/ref_src/`, unchanged apart from import paths (`THIRD_PARTY.md`).
 - The engine is vLLM 0.33.0. Every run writes resumable JSONL checkpoints.
 
 **Compute.**

@@ -34,7 +34,7 @@ We took the MAD-M² paper and asked: **is it true?** Then, each time we got an a
   - AIME: very hard maths.
 
   We also used JEE exam questions and, later, CommonsenseQA (5-option multiple choice).
-- **Same code as the paper:** the official prompts, answer parser and grader, unchanged.
+- **Same code as the paper:** the official prompts, answer parser and grader, unchanged apart from import paths.
 - **One shared "pool" of answers.** For every question we generated 8 answers once and saved them. Every method reuses them; for example, every debate's round 1 is answers 1–3 from the pool. So all methods start from identical answers, and any difference comes from the method alone. It also saved a lot of compute.
 - **Hardware:** free Kaggle notebooks (two 16 GB T4 GPUs, about 56 hours) and a lab PC with an 8 GB GPU (about 52 hours). In total about 240,000 generated answers.
 - **Honesty rules.** We split the questions into a *tuning* set (567), where we were allowed to tune, and a *test* set (2,300), used only for final numbers. For the most important tests we also **pre-registered**: we wrote down and committed in git exactly what we would test, and what would count as success, *before* running anything. Results that were not planned this way are labelled **exploratory**. When a test set had been used too often, we drew **fresh questions** never used before.
