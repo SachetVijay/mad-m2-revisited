@@ -34,7 +34,7 @@ pres.theme = { headFontFace: THEME.headFontFace, bodyFontFace: THEME.bodyFontFac
 pres.title = "Does hiding wrong answers make multi-agent debate better?";
 pres.author = "Naveensurya V, Sachet Vijay, Swarnotaj Kundu";
 pres.subject = "FML course project: reproducing and testing MAD-M2";
-const TEAM = "Naveensurya V (26AI60R10)  ·  Sachet Vijay (26AI60R16)  ·  Swarnotaj Kundu (26AI60R09)";
+const TEAM = "Naveensurya V  ·  Sachet Vijay  ·  Swarnotaj Kundu";
 const C = pres.SchemeColor;
 const W = 13.333;
 
