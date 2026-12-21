@@ -2,7 +2,7 @@
 
 Course project reproducing *Multi-Agent Debate with Memory Masking* (MAD-M², ICLR 2026; `2603.20215v1.pdf`), and building on it.
 
-**Team:** Naveensurya V (26AI60R10), Sachet Vijay (26AI60R16), Swarnotaj Kundu (26AI60R09).
+**Team:** Naveensurya V, Sachet Vijay, Swarnotaj Kundu.
 
 **New to the project? Start here:** [report/onboarding_guide.md](report/onboarding_guide.md) (PDF: [report/onboarding_guide.pdf](report/onboarding_guide.pdf)), a 20-minute read that needs only the original paper.
 **Report:** [report/report.md](report/report.md) (PDF: [report/report.pdf](report/report.pdf)), with figures F1–F6 in [report/figures/](report/figures/).

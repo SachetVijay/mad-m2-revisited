@@ -1,6 +1,6 @@
 # Onboarding guide: our MAD-M² project
 
-**Team:** Naveensurya V (26AI60R10) · Sachet Vijay (26AI60R16) · Swarnotaj Kundu (26AI60R09)
+**Team:** Naveensurya V · Sachet Vijay · Swarnotaj Kundu
 
 This guide assumes you have read the MAD-M² paper and nothing else. After about 20 minutes with it you should know what we did, what we found, and how to talk about it. You don't need the report for that. The report (`report/report.md`) is there if someone asks for a detail.
 

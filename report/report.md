@@ -2,7 +2,7 @@
 
 **Reproducing and testing MAD-M² (ICLR 2026), and a cheaper alternative**
 
-**Team:** Naveensurya V (26AI60R10) · Sachet Vijay (26AI60R16) · Swarnotaj Kundu (26AI60R09)
+**Team:** Naveensurya V · Sachet Vijay · Swarnotaj Kundu
 
 FML course project, December 2026
 
