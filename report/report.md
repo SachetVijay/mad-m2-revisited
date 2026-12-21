@@ -499,14 +499,14 @@ Everything else is unchanged: the policy family, the grid, the fitted surface, t
 ### Version 3: a pre-registered test on fresh questions
 The old test split had been looked at twice, so we ran a clean confirmation (`notes/preregistration_v3.md`).
 
-**What we froze before generating anything** (commit 9a05945):
+**What we froze before generating anything** (commit 49002be):
 - **Detector:** the version 2 "free + verifier" combiner, unchanged.
 - **Thresholds:** tuned separately for maths and MMLU-Pro on the 567 tuning questions, using real outcomes rather than the fitted surface.
   - **Maths:** take the top answer if its score is at least 0.7, otherwise debate.
   - **MMLU-Pro:** stop if all three agree with a score of at least 0.5, draw three fresh answers if every score is below 0.1, otherwise debate.
 - **Fresh questions:** 600 MATH and 400 MMLU-Pro questions drawn at random from the official test files, none used anywhere else in this project.
 
-**One look at the old split first.** On the old split, the frozen policy was 0.7 points behind MAD, because stopping on MMLU-Pro cost 3.5 points. The policy stayed frozen. Before any fresh output was read, we added three comparisons as an addendum (commit f7b79e7).
+**One look at the old split first.** On the old split, the frozen policy was 0.7 points behind MAD, because stopping on MMLU-Pro cost 3.5 points. The policy stayed frozen. Before any fresh output was read, we added three comparisons as an addendum (commit c6949c4).
 
 **Generation.** We generated eight answers, a MAD round 2 and verifier scores for every fresh question:
 - **Lab PC:** the answers and the debate round, 215 minutes in total.
@@ -727,7 +727,7 @@ This was a finding on data we had already looked at, so we turned it into a pred
 - **Two surfaces per model and task.** A uses only the cells our original grid used. B uses the full grid, and picks its form (with or without difficulty interactions) by cross-validation on the fit rows.
 - **What is predicted, from first-round answers only:** plain debate, the paper's objective mask M²(O), and a mixed debate where Qwen-7B, Llama-8B and Phi-4-mini each see one first-round answer from each model.
 - **Blind cells:** 10 of 12. The two exceptions are Qwen-7B on MATH and MMLU-Pro, whose debate results on these questions were known from Part 6.
-- **Frozen:** predictions, code and question lists were committed (commit `4c56909`) before any held-out debate was run.
+- **Frozen:** predictions, code and question lists were committed (commit `c7cd31c`) before any held-out debate was run. Commit IDs cited in this report changed once, when a third-party file was removed from the history; `notes/commit_ids.md` maps the old IDs to the new ones.
 
 ### Results (all 12 cells)
 
