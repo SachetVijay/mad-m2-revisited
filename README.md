@@ -75,7 +75,7 @@
 | 8. Debate vs a vote of 8 | | `results/main/debate_vs_vote.md` |
 | 9. Predicting debate; when it beats a vote | E8, E9 | `results/e8/`, `results/e9/`, `results/theory/` |
 
-**Pre-registration.** Each plan below was committed before its test data was generated; the commit IDs cited in the plans are in this repository's history.
+**Pre-registration.** Each plan below was committed before its test data was generated, and the report cites the commits that froze them. Earlier copies of the report use older commit IDs; [notes/commit_ids.md](notes/commit_ids.md) maps them.
 
 | Plan | Covers |
 |---|---|
