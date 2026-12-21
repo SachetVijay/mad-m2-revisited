@@ -19,12 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
----
-
-Scope: this licence covers our code (everything under `madmm/` except
-`madmm/ref_src/`, plus `kaggle/` and `report/deck/`). Our report, slides,
-figures, result tables and model outputs (`report/`, `results/`, `notes/`) are
-licensed under Creative Commons Attribution 4.0 International (CC BY 4.0):
-https://creativecommons.org/licenses/by/4.0/. Third-party code and data keep
-their own terms; see THIRD_PARTY.md.

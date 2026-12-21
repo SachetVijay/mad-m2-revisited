@@ -127,7 +127,7 @@ python -m madmm.figures report/figures            # all figures
 
 ## Licence and citation
 
-- **Code:** [MIT](LICENSE).
+- **Code:** [MIT](LICENSE), covering everything except the third-party files listed below.
 - **Report, slides, figures and results:** [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - **Third-party code and data** keep their own terms; see [THIRD_PARTY.md](THIRD_PARTY.md).
 
