@@ -1,72 +1,134 @@
-# MAD-M² reproduction, audit and Select-or-Debate
+# MAD-M² revisited: when does hiding wrong answers help multi-agent debate?
 
-Course project reproducing *Multi-Agent Debate with Memory Masking* (MAD-M², ICLR 2026; `2603.20215v1.pdf`), and building on it.
+**Naveensurya V · Sachet Vijay · Swarnotaj Kundu**
 
-**Team:** Naveensurya V, Sachet Vijay, Swarnotaj Kundu.
+**What this is.** A full-scale re-examination of *Multi-Agent Debate with Memory Masking* (MAD-M², Tian et al., ICLR 2026, [arXiv:2603.20215](https://arxiv.org/abs/2603.20215)). It began as a course project.
 
-**New to the project? Start here:** [report/onboarding_guide.md](report/onboarding_guide.md) (PDF: [report/onboarding_guide.pdf](report/onboarding_guide.pdf)), a 20-minute read that needs only the original paper.
-**Report:** [report/report.md](report/report.md) (PDF: [report/report.pdf](report/report.pdf)), with figures F1–F6 in [report/figures/](report/figures/).
-**Slides:** [report/slides/MAD-M2_project.pptx](report/slides/MAD-M2_project.pptx) (a 15-minute talk of 15 slides, ending with a summary of everything else we did, with a speaker script in the notes, then backup slides for every other part and the sources).
-**Plan:** [Plan.md](Plan.md). **Pre-registration:** [notes/preregistration.md](notes/preregistration.md). **Day-by-day log:** [notes/progress.md](notes/progress.md).
+**What MAD-M² does.** Multi-agent debate has three copies of a model answer a question, read each other's answers, and answer again. MAD-M² adds one step: before the second round, it hides the first-round answers it judges wrong.
 
-## Results in one paragraph
+**What we did.**
+- Reproduced the paper.
+- Re-tested it on 2,867 questions with exactly paired comparisons.
+- Followed up with six questions, each raised by the last.
+- Key confirmatory tests were pre-registered: the plan was committed before the test data was generated.
 
-- **Paper protocol.** Under the paper's protocol (five 100-question seeds), MAD, M²(S) and M²(O) reproduce Table 1 within about one seed std.
-- **Full sets.** On the full benchmark sets (2,867 questions, Qwen2.5-7B-Instruct), masking does not beat plain debate:
-  - M²(S) − MAD = −0.5 pp [−1.2, +0.3]
-  - M²(O) − MAD = −0.9 pp [−2.1, +0.2]
-- **Other settings.** The null result repeats on Llama-3.1-8B and JEEBench.
-- **Response surface.** A measured response surface replaces Assumption 2.1. From it we derive a break-even for detectors, and M²'s single-pass signals fall just short of it.
-- **Select-or-Debate.** Our policy (stop, select, or debate with a learned keep-set) beats both M² variants (+1.9 / +2.1 pp, Holm p < 0.01) and ties MAD. The cheap variant does so at 60% of MAD's tokens, and that result transfers to Llama.
+📄 **[Report (PDF)](report/report.pdf)** · 🖥️ **[Slides](report/slides/MAD-M2_project.pptx)** · 🧭 **[20-minute guide](report/onboarding_guide.pdf)** (needs only the original paper)
 
-## Layout
+## Findings
 
-| Path | What |
+1. **The paper's gain does not hold at full scale.** On 2,867 questions (GSM8K, MATH, MMLU-Pro, AIME), both masking variants fall slightly short of plain debate:
+
+   | Variant | Points vs plain debate [95% CI] |
+   |---|---|
+   | M²(S) | −0.5 [−1.2, +0.3] |
+   | M²(O) | −0.9 [−2.1, +0.2] |
+
+   The intervals are tight, so this is a real null result, not an underpowered one. It held on Llama-3.1-8B and in 12 further model–task cells up to Qwen2.5-32B.
+2. **The paper's assumption has the wrong shape.**
+   - The paper assumes each wrong answer an agent sees cuts its accuracy by a fixed factor.
+   - Measured directly, one right answer takes an agent from 51% to 98%, and wrong answers mostly dilute right ones.
+   - A simple logistic model fits far better than the paper's formula (held-out log loss 0.431 vs 0.574).
+3. **A mask needs a much stronger detector than the paper uses.**
+   - To gain 2 points, a mask must hide wrong answers about 25 percentage points more often than right ones.
+   - The paper's signals are barely better than a coin flip at telling right from wrong answers to the same question (0.64, where 0.5 is chance).
+   - A maths process-reward verifier (0.91) clears the bar. As a mask it beats plain debate by 2.5 points, pre-registered (Holm p = 0.0001).
+   - But it only matches a plain vote over 8 answers: +1.3 [0.0, +2.7], at 1.8× the tokens.
+4. **A good detector is better used to skip the debate.** Our Select-or-Debate policy:
+   - beats both MAD-M² variants by about 2 points (pre-registered, Holm p = 0.006);
+   - matches debate with 40% fewer tokens;
+   - at equal cost, beats a DOWN-style gate (+2.7 points) and early-stopping voting (+1.5).
+
+   On 1,000 fresh questions it held on maths only.
+5. **One planted, persuasive wrong answer costs debate 18 points.** The paper's objective mask keeps the planted answer 34.5% of the time, about what keeping one answer in three at random would give (33%).
+6. **Debate pays only where wrong answers bunch.**
+   - Debate beats a vote of 8 on hard multiple-choice questions, where wrong answers crowd onto one tempting option.
+   - It does not on free-form maths, where wrong answers scatter and the vote already rescues hard questions.
+   - We tested this with frozen predictions for 4 models × 3 tasks. Predicted debate accuracy missed by 3.6 points on average, against 5.4 for assuming "debate changes nothing". Simpler variants of our model do as well, and the predictions cannot yet tell debate from voting in a given cell.
+
+![Accuracy against tokens per question](report/figures/F4_acc_tokens.png)
+
+*Accuracy against cost on the 2,300 test questions (left) and on Llama-3.1-8B (right). Neither masking variant (blue M²) beats plain debate (MAD); our Select-or-Debate (green) matches or beats it at lower cost.*
+
+![When debate beats a vote of 8](report/figures/F8_debate_theory.png)
+
+*Why the task matters. Wrong maths answers scatter, so a vote of 8 already rescues hard questions. Multiple-choice wrong answers bunch, which is where debate pays.*
+
+## Repository layout
+
+| Path | What it is |
 |---|---|
-| `madmm/` | All code: engine (vLLM), job builders, analysis, figures |
-| `madmm/ref_src/` | The official repository's prompts, answer parser and grader, vendored unchanged |
-| `ref_MAD-MM/` | Official repository checkout (provides `processed_data/`) |
-| `data/jeebench/` | JEEBench dataset |
-| `kaggle/` | Kaggle runner (`kernel_main.py`), code dataset (`code_ds/`), one folder per kernel session |
-| `results/` | Tables (`*.md`), per-question JSON and figures per experiment. Raw generations (`*.jsonl`) are git-ignored. |
-| `notes/` | Pre-registration and progress log |
-| `report/` | Report and figures |
+| `madmm/` | All code: vLLM generation engine, job builders, analysis, statistics, figures |
+| `madmm/ref_src/` | The official MAD-M² prompts, answer parser and grader (see [THIRD_PARTY.md](THIRD_PARTY.md)) |
+| `results/` | Every result table (`*.md`) and the per-question and summary data behind it (`*.json`), one folder per experiment |
+| `notes/` | The five pre-registered test plans, and a day-by-day log of the project |
+| `kaggle/` | GPU runner, run configurations, one folder per Kaggle session, and the job files sent to the GPUs |
+| `data/` | JEEBench and CommonsenseQA questions |
+| `report/` | Report, slides, figures, and the scripts that build them |
 
-Results by experiment:
+| Report part | Experiment | Results |
+|---|---|---|
+| 2. Reproduction and full-scale re-test | E1, E2 | `results/main/`, `results/e1/`, `results/e2/`, `results/fullprec/` |
+| 4. How agents react to right and wrong answers | E3 | `results/main/e3e4_tables.md`, `results/e3k/` |
+| 5. Perfect mask, detectors, break-even, verifier mask | E4, E5, E10 | `results/e4k/`, `results/e5/`, `results/e10/` |
+| 6. Select-or-Debate and its fresh-question tests | E6, E11, E12 | `results/e6/`, `results/e6v2/`, `results/e6v3/`, `results/fresh/`, `results/e11/`, `results/e12/` |
+| 7. Planted wrong answers, JEEBench, Llama | E7 | `results/e7/`, `results/jee/`, `results/llama/` |
+| 8. Debate vs a vote of 8 | | `results/main/debate_vs_vote.md` |
+| 9. Predicting debate; when it beats a vote | E8, E9 | `results/e8/`, `results/e9/`, `results/theory/` |
 
-| Experiment | Location |
+**Pre-registration.** Each plan below was committed before its test data was generated; the commit IDs cited in the plans are in this repository's history.
+
+| Plan | Covers |
 |---|---|
-| E1 pool, E2 debate replays | `results/main/` |
-| E3 response surface, E4 oracle masking | `results/main/e3e4_tables.md` |
-| E5 detectors and break-even | `results/e5/` |
-| E6 Select-or-Debate | `results/e6/` |
-| E7 injected errors | `results/e7/` |
-| JEEBench | `results/jee/` |
-| Llama | `results/llama/` |
-| Full-precision check | `results/fullprec/` |
+| [notes/preregistration.md](notes/preregistration.md) | Main hypotheses (Parts 2–6) |
+| [notes/preregistration_v3.md](notes/preregistration_v3.md) | Fresh-question test (Part 6) |
+| [notes/preregistration_e8.md](notes/preregistration_e8.md) | Prediction test (Part 9) |
+| [notes/preregistration_e9_e10.md](notes/preregistration_e9_e10.md) | Verifier mask and corrected model (Parts 5, 9) |
+| [notes/preregistration_e12.md](notes/preregistration_e12.md) | MMLU-Pro retuning (Part 6) |
 
 ## Setup
 
 ```bash
-uv venv .venv --python 3.12 && uv pip install --python .venv/bin/python -r requirements.txt
+git clone https://github.com/SachetVijay/mad-m2-revisited.git && cd mad-m2-revisited
+python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt
+
+# question files from the official MAD-M² repository, at the commit we used
+git clone https://github.com/tmlr-group/MAD-MM.git ref_MAD-MM && git -C ref_MAD-MM checkout f02069a
 ```
 
-Generation needs a GPU and `vllm==0.33.0` (see `kaggle/kernel_main.py` for the isolated install used on Kaggle). Every analysis step runs on CPU from the saved generations.
-
-Kaggle credentials go in `.env` (`KAGGLE_API_TOKEN=...`). The file is git-ignored; never commit it.
+- **Analysis** runs on a CPU.
+- **Generation** needs a GPU and `vllm==0.33.0`; `kaggle/kernel_main.py` shows the isolated install we used on Kaggle T4 GPUs.
+- **Models:**
+  - Qwen2.5-7B-Instruct and Llama-3.1-8B-Instruct (4-bit AWQ);
+  - Phi-4-mini-instruct (fp16);
+  - Qwen2.5-32B-Instruct (4-bit AWQ);
+  - Qwen2.5-Math-PRM-7B as the maths verifier.
+- **Sampling:** temperature 1.0, top-p 1.0, at most 4,096 output tokens.
 
 ## Reproducing
 
-The full command list is in §10 of the report. The usual loop:
-1. Build a jobs file with `madmm.build_*`.
-2. Run it with `madmm.engine` on a GPU (Kaggle via `kaggle/kernel_main.py` and `kaggle/code_ds/run_config.json`, or locally).
-3. Run the matching analysis module.
+Each experiment runs in three steps:
+1. Build a jobs file (`madmm.build_*`, or an experiment module's `jobs` command).
+2. Run it with `madmm.engine` on a GPU. Every run writes a resumable JSONL file.
+3. Run the matching analysis.
 
-Every engine run resumes from its JSONL output.
+The full command list is in the appendix of the [report](report/report.pdf). For example:
 
 ```bash
-python -m madmm.figures report/figures     # regenerate F1-F6 from the saved tables
-python report/deck/deck_data.py            # collect slide numbers from the result tables
-node report/deck/build_deck.js             # rebuild the slides (needs pptxgenjs)
-python report/build_pdf.py                 # report.md -> report.pdf (needs markdown + Chrome)
+python -m madmm.report_e2 results/main            # Part 2 tables
+python -m madmm.e5_detectors results/e5           # detectors and break-even
+python -m madmm.e8 eval && python -m madmm.e8_explore   # Part 9 prediction test
+python -m madmm.debate_theory                     # when debate beats a vote
+python -m madmm.figures report/figures            # all figures
 ```
+
+**Raw model outputs.** The analysis scripts read the raw generations: about 240,000 answers, 1.8 GB of JSONL. They are too large for git and are available on request. The result tables and per-question data in `results/` are all included.
+
+**Compute.** Two NVIDIA T4 GPUs (Kaggle, about 56 hours) and one RTX 3050 with 8 GB (about 52 hours).
+
+## Licence and citation
+
+- **Code:** [MIT](LICENSE).
+- **Report, slides, figures and results:** [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- **Third-party code and data** keep their own terms; see [THIRD_PARTY.md](THIRD_PARTY.md).
+
+To cite this work, use GitHub's "Cite this repository" button, which reads [CITATION.cff](CITATION.cff).
