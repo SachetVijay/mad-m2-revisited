@@ -68,7 +68,7 @@ def qkey(name: str, item: dict) -> str:
 
 
 def core_set(mmlu_target: int = 1000, topup_seed: int = 2026) -> list[tuple[str, dict]]:
-    """Core question set from Plan.md: full GSM8K, union of paper seeds for MATH,
+    """Core question set (report Part 2): full GSM8K, union of paper seeds for MATH,
     union of paper seeds topped up to `mmlu_target` for MMLU-Pro, all of AIME 24/25."""
     out: list[tuple[str, dict]] = []
     out += [("gsm8k", it) for it in load_dataset("gsm8k")]
