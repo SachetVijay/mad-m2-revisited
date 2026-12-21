@@ -1019,7 +1019,7 @@ def("e8_design", () => {
   head(s, "The test: predictions written down before any debate", 6.6, 1.75, 6.1);
   const flow = [["1  Fit", "150 questions per task; every mix of right and wrong answers shown"],
     ["2  Predict", "Debate, masking and a mixed-model debate, from first answers only"],
-    ["3  Freeze", "Predictions committed before any held-out debate (commit 4c56909)"],
+    ["3  Freeze", "Predictions committed before any held-out debate (commit c7cd31c)"],
     ["4  Run and score", "200 new questions per task; 6 hypotheses fixed in advance"]];
   flow.forEach(([h, b], i) => {
     const x = 6.6 + (i % 2) * 3.15, yy = 2.15 + Math.floor(i / 2) * 1.22;
