@@ -115,3 +115,7 @@
 - Framing corrected after a critical read-through: the verifier mask beats debate but not clearly the vote of 8 on maths (+1.3 [0.0, +2.7], p = 0.07, 1.8× the tokens); the E8 forecasts beat "no change" but not the simpler surfaces (3.8, 3.9). Report, guide and deck now say so.
 - Deck reorganised for a 15-minute slot: 13 main slides on the reproduction, why masking fails, the verifier, and when debate pays; every other part moved to backup slides after "Thank you".
 - Main talk re-balanced towards our own strongest results: Select-or-Debate (one combined slide, with its fresh-test caveat) and the persuasive-wrong-answer attack moved in; the protocol table and the already-known debate-vs-vote slide moved to backup. A "What else we did" slide before "Thank you" lists twelve results the talk skips and points to the report.
+
+## 2026-12-22
+- Repository made public (SachetVijay/mad-m2-revisited) after removing the paper PDF from history; raw outputs on Hugging Face; v1.0.0 archived on Zenodo (DOI 10.5281/zenodo.25507097).
+- **E13** (pre-registered, `notes/preregistration_e13.md`): the E10 verifier masks on 598 fresh MATH questions, 690 masked debates in one 62-minute Kaggle session. Answer mask V − MAD **+3.8 [+1.2, +6.5]**, Holm p = 0.018 (confirmed). Step mask S − MAD +2.2 [−0.2, +4.5], Holm p = 0.20 (primary, not confirmed). S − V −1.7 (no difference). S − vote of 8 −0.5, p = 0.79; V − vote of 8 +1.2, p = 0.44. The E10 lesson holds on fresh data: a strong verifier makes masked debate beat plain debate on maths, but not the vote of 8.
