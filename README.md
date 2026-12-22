@@ -121,7 +121,11 @@ python -m madmm.debate_theory                     # when debate beats a vote
 python -m madmm.figures report/figures            # all figures
 ```
 
-**Raw model outputs.** The analysis scripts read the raw generations: about 240,000 answers, 1.8 GB of JSONL. They are too large for git and are available on request. The result tables and per-question data in `results/` are all included.
+**Raw model outputs.** The analysis scripts read the raw generations: about 240,000 answers, 1.9 GB of JSONL. They are on Hugging Face at [SachetVijay/mad-m2-revisited-outputs](https://huggingface.co/datasets/SachetVijay/mad-m2-revisited-outputs), using the same paths as `results/`, so one command puts them in place:
+
+```bash
+hf download SachetVijay/mad-m2-revisited-outputs --repo-type dataset --local-dir .
+```
 
 **Compute.** Two NVIDIA T4 GPUs (Kaggle, about 56 hours) and one RTX 3050 with 8 GB (about 52 hours).
 
