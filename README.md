@@ -33,8 +33,9 @@
 3. **A mask needs a much stronger detector than the paper uses.**
    - To gain 2 points, a mask must hide wrong answers about 25 percentage points more often than right ones.
    - The paper's signals are barely better than a coin flip at telling right from wrong answers to the same question (0.64, where 0.5 is chance).
-   - A maths process-reward verifier (0.91) clears the bar. As a mask it beats plain debate by 2.5 points, pre-registered (Holm p = 0.0001).
-   - But it only matches a plain vote over 8 answers: +1.3 [0.0, +2.7], at 1.8× the tokens.
+   - A maths process-reward verifier (0.91) clears the bar. As a mask it beats plain debate by 2.1–2.5 points, pre-registered (Holm p ≤ 0.003).
+   - **Repeated on 598 fresh MATH questions (pre-registered):** the answer-level mask holds (+3.8 [+1.2, +6.5], Holm p = 0.02). The step-level mask does not reach significance (+2.2, p = 0.20).
+   - Neither mask beats a plain vote over 8 answers, which is about as accurate and cheaper.
 4. **A good detector is better used to skip the debate.** Our Select-or-Debate policy:
    - beats both MAD-M² variants by about 2 points (pre-registered, Holm p = 0.006);
    - matches debate with 40% fewer tokens;
@@ -129,7 +130,7 @@ python -m madmm.figures report/figures            # all figures
 hf download SachetVijay/mad-m2-revisited-outputs --repo-type dataset --local-dir .
 ```
 
-**Compute.** Two NVIDIA T4 GPUs (Kaggle, about 56 hours) and one RTX 3050 with 8 GB (about 52 hours).
+**Compute.** Two NVIDIA T4 GPUs (Kaggle, about 57 hours) and one RTX 3050 with 8 GB (about 52 hours).
 
 ## Licence and citation
 
