@@ -2,6 +2,8 @@
 
 **Naveensurya V · Sachet Vijay · Swarnotaj Kundu**
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25507097.svg)](https://doi.org/10.5281/zenodo.25507097) [![Raw outputs on Hugging Face](https://img.shields.io/badge/%F0%9F%A4%97%20dataset-raw%20outputs-yellow)](https://huggingface.co/datasets/SachetVijay/mad-m2-revisited-outputs) [![License: MIT](https://img.shields.io/badge/code-MIT-blue)](LICENSE)
+
 **What this is.** A full-scale re-examination of *Multi-Agent Debate with Memory Masking* (MAD-M², Tian et al., ICLR 2026, [arXiv:2603.20215](https://arxiv.org/abs/2603.20215)). It began as a course project.
 
 **What MAD-M² does.** Multi-agent debate has three copies of a model answer a question, read each other's answers, and answer again. MAD-M² adds one step: before the second round, it hides the first-round answers it judges wrong.
@@ -135,4 +137,4 @@ hf download SachetVijay/mad-m2-revisited-outputs --repo-type dataset --local-dir
 - **Report, slides, figures and results:** [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - **Third-party code and data** keep their own terms; see [THIRD_PARTY.md](THIRD_PARTY.md).
 
-To cite this work, use GitHub's "Cite this repository" button, which reads [CITATION.cff](CITATION.cff).
+To cite this work, use the DOI [10.5281/zenodo.25507097](https://doi.org/10.5281/zenodo.25507097), archived on Zenodo, or GitHub's "Cite this repository" button, which reads [CITATION.cff](CITATION.cff).
