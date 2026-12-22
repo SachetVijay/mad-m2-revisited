@@ -19,7 +19,7 @@ MAD-M² ("Multi-Agent Debate with Memory Masking", Tian et al., 2026) changes mu
 **The six questions that followed:**
 
 1. **Is the paper's assumption right? (ours; Part 4)** No. One correct answer takes accuracy on hard questions from 51% to 98%, and wrong answers mostly dilute correct ones. The paper's e^(−αe) fits worse than a simple logistic model (held-out log loss 0.574 vs 0.431).
-2. **How good would a mask have to be? (ours; Part 5)** To gain 2 points, it must hide wrong answers about 25 percentage points more often than right ones. The paper's signals are worth 1.5 to 2.1 points at best; agreement, program checks and a maths verifier would be worth 4.7 to 5. A pre-registered test confirms it: masking with the maths verifier beats plain debate on 1,493 maths questions by 2.1 points, and by 2.5 when the right steps of a partly wrong answer are kept (Holm p < 0.01). That is a win over debate, not over voting: on maths a plain vote of 8 is already ahead of debate, and the best mask beats it by only 1.3 points [0.0, +2.7] (p = 0.07) at 1.8 times its tokens. The test covers one model, maths only, and questions earlier parts had used.
+2. **How good would a mask have to be? (ours; Part 5)** To gain 2 points, it must hide wrong answers about 25 percentage points more often than right ones. The paper's signals are worth 1.5 to 2.1 points at best; agreement, program checks and a maths verifier would be worth 4.7 to 5. A pre-registered test confirms it: masking with the maths verifier beats plain debate on 1,493 maths questions by 2.1 points, and by 2.5 when the right steps of a partly wrong answer are kept (Holm p < 0.01). That is a win over debate, not over voting: on maths a plain vote of 8 is already ahead of debate, and the best mask beats it by only 1.3 points [0.0, +2.7] (p = 0.07) at 1.8 times its tokens. Repeated on 598 fresh MATH questions (pre-registered), the answer-level mask holds (+3.8, Holm p = 0.02). The step-level mask, our primary test there, does not reach significance (+2.2, p = 0.20), and neither mask beats the vote of 8. All of this is one model, maths only.
 3. **Is a good detector better used to skip the debate? (similar work exists; Part 6)** Deciding per question whether to debate is not new (Eo et al., 2025; Fan et al., 2026); our policy, Select-or-Debate, and its tests are.
    - It beats both MAD-M² variants by about 2 points (Holm p < 0.01) and ties plain debate (+1.0, p = 0.08); its cheap version matches debate with 40% fewer tokens.
    - At equal cost it beats a DOWN-style gate by 2.7 points and early-stopping self-consistency by 1.5.
@@ -28,7 +28,7 @@ MAD-M² ("Multi-Agent Debate with Memory Masking", Tian et al., 2026) changes mu
 5. **Is debate worth it at all? (already known; Part 8)** It depends on the task and the model, as Kaesberg et al. (2025) and Choi et al. (2025) found. For Qwen-7B, debate beats a vote of 8 on MMLU-Pro (+6.3) and loses on MATH (−4.1), confirmed on fresh questions; for Llama-8B it never wins.
 6. **Can we predict a debate before running it? (ours; Part 9)** We wrote down predictions for four models and three tasks, then ran the debates. Over the 10 cells whose results we did not know in advance, the predictions miss by 3.6 points on average, against 5.4 for assuming debate changes nothing. Two simpler versions of the model do about as well (3.8 and 3.9), so the extra detail of ours is not shown to help. The predictions also cannot yet tell when debate beats a vote of 8: a router that follows them does no better than always voting. Masking failed in all 12 cells. The main reason for the misses: after round 2 the three agents tend to agree, instead of answering independently. A corrected model, tested on 1,174 more new questions, misses by 2.2 points. From the measured surface we also derive when debate should beat a vote of 8: only on hard questions where wrong answers bunch on one option (multiple choice), not on free-form maths, where wrong answers scatter. It matches new data at r = 0.57.
 
-**What it took (Part 10).** Two 16 GB T4 GPUs in time-limited sessions (about 56 hours) and one 8 GB RTX 3050 (about 52 hours): about 240,000 generated answers. Part 10 also says what stronger results would need.
+**What it took (Part 10).** Two 16 GB T4 GPUs in time-limited sessions (about 57 hours) and one 8 GB RTX 3050 (about 52 hours): about 240,000 generated answers. Part 10 also says what stronger results would need.
 
 ---
 
@@ -68,7 +68,7 @@ Part 2 answers both. The questions that followed, and who asked them before us, 
 | Questions | GSM8K 1,319 · MATH 488 · MMLU-Pro 1,000 · AIME 24/25 60 · JEEBench 515 (sources in Part 3). Part 6 adds 1,000 fresh MATH and MMLU-Pro questions; Part 9 adds 350 per task from MATH, MMLU-Pro and CommonsenseQA (dev split; Talmor et al., 2019) |
 | Split | 567 questions for tuning, 2,300 for testing (hash split, fixed in advance) |
 | Code | the official repository's prompts, answer parser and grader, unchanged apart from import paths; generation with vLLM (Kwon et al., 2023) |
-| Compute | Two NVIDIA T4 GPUs (16 GB each) in 12 notebook sessions, about 56 hours; one RTX 3050 (8 GB), about 52 hours. Part 10 has the details |
+| Compute | Two NVIDIA T4 GPUs (16 GB each) in 13 notebook sessions, about 57 hours; one RTX 3050 (8 GB), about 52 hours. Part 10 has the details |
 
 We wrote down the hypotheses and the main comparisons before any test-split run (`notes/preregistration.md`).
 
@@ -361,7 +361,48 @@ For reference, S against the vote of 8 is +1.3 [0.0, +2.7] (p = 0.07). The paper
 - **Cost.** One forward pass of a 7B verifier over three answers, with no extra generation, so the debate costs about the same as MAD.
 - **Limits.**
   - **Scope:** maths only, since the verifier is a maths model, and one model, Qwen-7B.
-  - **Questions:** the old test split, which earlier parts had used. Nothing was tuned here, but a check on fresh questions would make the result firmer.
+  - **Questions:** the old test split, which earlier parts had used. Nothing was tuned here. E13, below, repeats the test on fresh questions.
+
+### The same test on fresh questions (E13, pre-registered: `notes/preregistration_e13.md`)
+
+E10 ran on questions that earlier parts had used, so we repeated it unchanged on fresh questions. Masks, threshold, code and tests are all E10's.
+
+**Setup.**
+- **Questions:** the 600 fresh MATH questions of the Select-or-Debate v3 test (Part 6). They already had round-1 answers, a plain-debate round and verifier scores, but no masked debate had ever been run on them.
+- **Excluded:** 2, by E10's rule, because their verifier scores do not line up with the steps. That leaves 598.
+- **What was generated:** a mask changes the context on 345 questions, which gave 690 masked debates. They ran in one 62-minute session on two Kaggle T4 GPUs.
+- **Completeness:** no record is missing, and 4 of 2,070 answers hit the token cap.
+- **Fixed in advance:** the plan, code and contexts were committed before any generation.
+
+**Accuracy, %** (598 fresh MATH questions; tokens per question include the verifier reading the three answers):
+
+| Method | Accuracy [95% CI] | The 345 questions a mask changes | Tokens per question |
+|---|---|---|---|
+| Single answer | 51.7 [47.7, 55.7] | 31.9 | 660 |
+| Vote of 8 | 62.0 [58.2, 65.9] | 47.2 | 5,256 |
+| Verifier picks one of the 3 answers, no debate | 61.0 [57.2, 64.9] | 45.5 | 3,930 |
+| Plain debate (MAD) | 59.4 [55.4, 63.2] | 42.6 | 8,912 |
+| **V: hide answers with a wrong step** | **63.2** [59.2, 66.9] | 49.3 | 8,304 |
+| S: keep the steps before the first wrong one | 61.5 [57.7, 65.4] | 46.4 | 9,413 |
+
+**The pre-registered tests** (paired; 95% bootstrap interval; exact McNemar test; Holm over the three):
+
+| Test | Difference, points [95% CI] | Only the first right | Only the second right | Holm p | Verdict |
+|---|---|---|---|---|---|
+| H1 (primary): S − MAD | +2.2 [−0.2, +4.5] | 33 | 20 | 0.20 | not confirmed |
+| H2: S − V | −1.7 [−3.7, +0.2] | 12 | 22 | 0.20 | no difference shown |
+| H3: V − MAD | **+3.8 [+1.2, +6.5]** | 44 | 21 | 0.018 | confirmed |
+
+**The secondary test** (pre-registered, uncorrected): S − vote of 8 is −0.5 [−3.0, +2.0], p = 0.79. For reference, V − vote of 8 is +1.2 [−1.3, +3.7], p = 0.44.
+
+**What this says.**
+- **The answer mask holds on fresh questions.** V beats plain debate by 3.8 points. That is more than in E10 (+2.1) and close to E10's gain on its MATH questions (+5.1). The paper's own kind of mask works when its detector is a strong checker.
+- **The step mask, our primary test, is not confirmed.** S gains 2.2 points, about the same as in E10 (+2.5), but with 598 questions that is not significant.
+- **Keeping the right steps does not help.** S was 0.4 points ahead of V in E10 and is 1.7 behind here; neither difference is significant. Hiding the whole answer is at least as good.
+- **Neither mask beats a vote of 8.** On these questions the vote is already 2.7 points ahead of debate. V is 1.2 points above the vote and S 0.5 below, neither significant, and V uses 1.6 times the vote's tokens.
+- **So the lesson of E10 stands, now on fresh data.** With a strong verifier, masked debate reliably beats plain debate on maths, by about 2 to 4 points. A vote of 8 is about as accurate and cheaper.
+- **V costs less than plain debate** (8,304 against 8,912 tokens), even counting the verifier, because hidden answers shorten the round-2 prompts.
+- **Limits:** one model (Qwen-7B) and maths only. Plain debate on these questions ran earlier on the 8 GB card, and the masked debates ran on Kaggle; model, weights, prompts and vLLM version are the same.
 
 ---
 
@@ -872,7 +913,7 @@ In the order we asked:
 
 1. **Reproduction (Part 2).** MAD-M² reproduces under its own protocol, but the gain disappears on the full benchmark sets and on a second model.
 2. **The assumption (Part 4, ours).** Assumption 2.1 has the wrong shape. One correct answer nearly decides the outcome, and wrong answers mainly dilute correct ones.
-3. **Mask quality (Part 5, ours).** Masking only pays with a detector that hides wrong answers about 25 points more often than right ones. The paper's signals are far from that. A maths verifier is well past it, and in a pre-registered test, masking with it beats plain debate on maths by 2.1 points; keeping the right steps of a partly wrong answer brings that to 2.5, though the extra is not significant. On maths, though, a vote of 8 is already ahead of debate, and the best mask beats the vote by only 1.3 points (not significant) at 1.8 times its tokens. The result shows that the paper's idea works with a strong checker; it does not make masked debate the best method on maths. It covers one model and questions earlier parts had used.
+3. **Mask quality (Part 5, ours).** Masking only pays with a detector that hides wrong answers about 25 points more often than right ones. The paper's signals are far from that. A maths verifier is well past it, and in a pre-registered test, masking with it beats plain debate on maths by 2.1 points; keeping the right steps of a partly wrong answer brings that to 2.5, though the extra is not significant. On maths, though, a vote of 8 is already ahead of debate, and the best mask beats the vote by only 1.3 points (not significant) at 1.8 times its tokens. The result shows that the paper's idea works with a strong checker; it does not make masked debate the best method on maths. On fresh questions (E13, pre-registered) the answer-level mask holds (+3.8 over debate) but the step-level mask does not reach significance, and neither beats the vote of 8. It covers one model, maths only.
 4. **Skipping the debate (Part 6, similar work exists).** A good detector is better used to decide whether to debate. Select-or-Debate beats both MAD-M² variants by about 2 points, ties plain debate, and in its cheap form does so with 40% fewer tokens. At equal cost it also beats a DOWN-style confidence gate and early-stopping self-consistency. In the pre-registered fresh test, the single policy did not beat debate (+0.7, p = 0.4); its maths half did (+2.2, Holm p = 0.03). On maths, skipping with the verifier and masking with it do not stack: both are worth about 2.5 points, and skipping the questions the agents and the verifier agree on saves 20% of the masked debate's tokens at no cost (exploratory). On MMLU-Pro, retuning on 1,194 questions did not help: the retuned rule loses 3.8 points to debate on 800 test questions (pre-registered), mainly because its final vote mixes round-1 answers back in.
 5. **Harder conditions (Part 7, ours).** One persuasive wrong answer costs debate 18 points, and the paper's mask keeps it about as often as chance would. On JEE, our detector's skip rule gains marks where the JEEBench rule loses them (not significant). On Llama, masking again fails and debate loses to voting.
 6. **Is debate worth it (Part 8, already known).** It depends on the task and the model: for Qwen-7B debate wins on MMLU-Pro and loses on maths, confirmed on fresh questions; for Llama-8B it never wins. This confirms Kaesberg et al. (2025) and Choi et al. (2025).
@@ -882,7 +923,7 @@ In the order we asked:
 
 | Resource | What it is | Used for |
 |---|---|---|
-| Notebook GPU sessions | Two NVIDIA T4 GPUs (16 GB each, a 2018 design), at most 12 hours per session and 30 GPU-hours per week, two sessions at a time | The full-scale debates, the Llama runs, the maths verifier, and the Phi-4-mini and Qwen-32B runs: 12 sessions, about 56 hours |
+| Notebook GPU sessions | Two NVIDIA T4 GPUs (16 GB each, a 2018 design), at most 12 hours per session and 30 GPU-hours per week, two sessions at a time | The full-scale debates, the Llama runs, the maths verifier, and the Phi-4-mini and Qwen-32B runs, and the fresh verifier-mask test: 13 sessions, about 57 hours |
 | One desktop GPU | An NVIDIA RTX 3050 with 8 GB, shared with other projects | JEE, the planted-answer test, Select-or-Debate runs, the fresh questions, half of the Llama grid, the Qwen-7B runs of Part 9, the verifier-mask debates (Part 5), the MMLU-Pro retuning test (Part 6) and the corrected-model test (Part 9): about 52 hours of generation |
 | Models | 3.8B to 32B parameters, 4-bit except Phi-4-mini | Every model had to fit in 16 GB, or 32 GB across both T4s for Qwen-32B |
 | Output | About 240,000 generated answers, about 92 million output tokens | |
@@ -927,7 +968,7 @@ All of these need compute or access we did not have. The five earlier items that
 | **A bigger grid** | Tighter surfaces: more fit questions per cell and every model on every task | Medium: our cells have about 150 fit questions, so per-cell errors are a few points | About 3–4× the E8 GPU time | Our E3 and E8 design |
 | **Head-to-head with recent adaptive-debate methods**: DOWN, iMAD, LASE, MasRouter, Minority Sentinel | Whether a surface-based router beats methods built for the same job, on the same answers | High for a paper: reviewers will ask for it | Re-implementing each (code is not public for all); iMAD and MasRouter need training; modest GPU time on our shared pool | Eo et al. (2025); Fan et al. (2026); Yoa et al. (2026); Yue et al. (2025); He et al. (2026) |
 | **Mixed-model debate at scale** | Which mixes of models help, for example one strong and two weak agents | Medium–high: our test covers one mix of three small models | Several models in memory at once: two or more 24 GB GPUs | Zhang et al. (2025a) |
-| **The verifier mask on fresh questions and other models** | Whether the +2.1 to +2.5 points of Part 5 hold beyond the old test split and Qwen-7B | High: it is the one setting where masking beat debate | New first-round answers and verifier scores; the verifier needs a 16 GB GPU, about one T4 session per 1,000 questions | Our Part 5; Zhang et al. (2025b) |
+| **The verifier mask on other models** | Whether the answer mask's gain over debate (+2.1 on the old split, +3.8 on fresh questions; Part 5) holds beyond Qwen-7B | High: it is the one setting where masking beat debate | New first-round answers and verifier scores; the verifier needs a 16 GB GPU, about one T4 session per 1,000 questions | Our Part 5; Zhang et al. (2025b) |
 | **A verifier for other tasks** | Whether a general reward model or a learned checker can do for multiple choice what the maths verifier does for maths | Medium–high: masking is otherwise limited to tasks with a strong checker | A general-purpose reward model and similar GPU time to Part 5's runs | Lightman et al. (2024); Song et al. (2025) |
 
 ---
@@ -995,6 +1036,7 @@ AIME 2024 and 2025 problems are from the American Invitational Mathematics Exami
 **Compute.**
 - **Kaggle, 2× T4:** five sessions of 136, 539, 480, 134 and 41 minutes (22.2 hours), plus a 20-minute sixth for the fresh-question verifier. They ran the answer pool; debate replays, grid and oracle; the Llama debates with P(True) and programs; the Llama Select-or-Debate contexts with the fp16 check; and the maths verifier.
 - **Kaggle, Part 9:** five sessions of 571, 383, 147, 682 and 240 minutes (33.7 hours): first-round answers for Llama, Phi-4 and Qwen-32B; the Phi-4 and Qwen-32B grids; the second half of the Llama grid; the held-out debates and mixed-model answers for Phi-4 and Llama; and, after a failed 9-minute attempt and the weekly reset, the Qwen-32B held-out debates (two T4s together).
+- **Kaggle, E13:** one 62-minute session: the 690 masked debates on fresh MATH questions (Part 5).
 - **Lab PC, RTX 3050:** the JEEBench runs, the injection test, the Llama pool and the 1,457 Select-or-Debate requests on Qwen (125 minutes) the 257 version-2 requests (15 minutes), and the fresh-question answers and debates (123 + 92 minutes). For Part 9: the Qwen-7B first-round answers and grid (54 + 110 minutes), the first half of the Llama grid (546 minutes), and the Qwen-7B held-out debates and the last 216 mixed-model answers (37 + 17 minutes).
 
 **Files.**
